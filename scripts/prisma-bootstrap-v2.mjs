@@ -22,6 +22,14 @@ export function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+// Only line-ending variants of migration/schema TEXT are equivalent across OSes.
+export function matchesTextHash(bytes, expected) {
+  if (sha256(bytes) === expected) return true;
+  const normalized = Buffer.from(bytes).toString("utf8").replace(/\r\n/g, "\n");
+  return sha256(Buffer.from(normalized, "utf8")) === expected ||
+    sha256(Buffer.from(normalized.replace(/\n/g, "\r\n"), "utf8")) === expected;
+}
+
 export function parseDatabaseName(rawUrl) {
   if (!rawUrl) throw new Error("DATABASE_URL ausente");
   let parsed;
@@ -60,13 +68,13 @@ function parseArgs(argv) {
 
 function checkManifest() {
   const manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
-  const schemaHash = sha256(readFileSync(CANONICAL_SCHEMA));
+  const schemaBytes = readFileSync(CANONICAL_SCHEMA);
   const migrationPath = path.join(V2_ROOT, "migrations", manifest.migrationName, "migration.sql");
-  const baselineHash = sha256(readFileSync(migrationPath));
-  if (manifest.schemaSha256 !== schemaHash) {
+  const baselineBytes = readFileSync(migrationPath);
+  if (!matchesTextHash(schemaBytes, manifest.schemaSha256)) {
     throw new Error("SCHEMA_CHANGED: criar revisao de migracao V1/V2 antes de prosseguir");
   }
-  if (manifest.baselineSha256 !== baselineHash) {
+  if (!matchesTextHash(baselineBytes, manifest.baselineSha256)) {
     throw new Error("BASELINE_CHANGED: SQL V2 imutavel foi modificado");
   }
   if (!/^2\.\d+\.\d+$/.test(manifest.schemaVersion)) throw new Error("Versao do manifesto nao suportada");
