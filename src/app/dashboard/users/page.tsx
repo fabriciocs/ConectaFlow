@@ -1,5 +1,6 @@
 "use client";
 import { apiUrl } from "@/lib/api-url";
+import { AdminStepUpFields } from "@/components/admin-step-up-fields";
 
 import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,6 +41,8 @@ export default function UsersPage() {
     const [loading, setLoading] = useState(true);
     const [showForm, setShowForm] = useState(false);
     const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
+    const [adminReason, setAdminReason] = useState("");
+    const [adminTotp, setAdminTotp] = useState("");
 
     // Form state
     const [formData, setFormData] = useState({
@@ -66,7 +69,8 @@ export default function UsersPage() {
     }, [t]);
 
     useEffect(() => {
-        void fetchUsers();
+        // Schedule the async fetch after the effect; no synchronous state update on mount.
+        void Promise.resolve().then(fetchUsers);
     }, [fetchUsers]);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -76,9 +80,13 @@ export default function UsersPage() {
             const url = editingUser ? `/api/users/${editingUser.id}` : "/api/users";
             const method = editingUser ? "PATCH" : "POST";
 
-            const res = await fetch(url, {
+            const res = await fetch(apiUrl(url), {
                 method,
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-wa-akg-admin-reason": adminReason.trim(),
+                    "x-wa-akg-admin-totp": adminTotp,
+                },
                 body: JSON.stringify(formData)
             });
 
@@ -94,6 +102,8 @@ export default function UsersPage() {
             }
         } catch {
             toast.error("Operation failed");
+        } finally {
+            setAdminTotp("");
         }
     };
 
@@ -107,7 +117,10 @@ export default function UsersPage() {
         if (!deleteId) return;
 
         try {
-            const res = await fetch(apiUrl(`/api/users/${deleteId}`), { method: "DELETE" });
+            const res = await fetch(apiUrl(`/api/users/${deleteId}`), {
+                method: "DELETE",
+                headers: { "x-wa-akg-admin-reason": adminReason.trim(), "x-wa-akg-admin-totp": adminTotp },
+            });
             if (res.ok) {
                 toast.success(t("userDeleted"));
                 fetchUsers();
@@ -119,6 +132,7 @@ export default function UsersPage() {
             toast.error("Failed to delete user");
         } finally {
             setDeleteId(null);
+            setAdminTotp("");
         }
     };
 
@@ -207,6 +221,8 @@ export default function UsersPage() {
                                     </Select>
                                 </div>
                             </div>
+                            <AdminStepUpFields idPrefix="user-save" reason={adminReason} setReason={setAdminReason}
+                                totp={adminTotp} setTotp={setAdminTotp} />
                             <div className="flex justify-end gap-2">
                                 <Button type="button" variant="ghost" onClick={() => setShowForm(false)}>{tCommon("cancel")}</Button>
                                 <Button type="submit">{editingUser ? tCommon("save") : tCommon("create")}</Button>
@@ -273,9 +289,11 @@ export default function UsersPage() {
                             {t("deleteConfirmDescription")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
+                    <AdminStepUpFields idPrefix="user-delete" reason={adminReason} setReason={setAdminReason}
+                        totp={adminTotp} setTotp={setAdminTotp} />
                     <AlertDialogFooter>
                         <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
-                        <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">{tCommon("delete")}</AlertDialogAction>
+                        <AlertDialogAction disabled={adminReason.trim().length < 5 || adminTotp.length !== 6} onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">{tCommon("delete")}</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

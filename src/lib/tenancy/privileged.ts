@@ -12,7 +12,7 @@ type AdministrativeOperation = {
   name: string;
   action: TenantAction;
   tenantId?: string;
-  resourceType?: "User" | "SystemConfig" | "SystemMonitor";
+  resourceType?: "User" | "SystemConfig" | "SystemMonitor" | "Notification";
   resourceId?: string;
 };
 
@@ -38,6 +38,16 @@ function totpSecretFor(userId: string): string | null {
   }
 }
 
+export async function getPlatformAdministratorSessionUser(request: Request): Promise<{ id: string } | null> {
+  if (request.headers.has("authorization") || request.headers.has("x-api-key")) return null;
+  const userId = (await auth())?.user?.id;
+  if (!userId) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: userId }, select: { role: true, emailVerified: true },
+  });
+  return user?.role === "SUPERADMIN" && user.emailVerified ? { id: userId } : null;
+}
+
 export async function withPrivilegedAdministration(
   request: Request,
   operation: AdministrativeOperation,
@@ -47,7 +57,9 @@ export async function withPrivilegedAdministration(
     return response({ error: "browser_session_required" }, 403);
   }
   const origin = request.headers.get("origin");
-  if (origin && origin !== requestPublicOrigin(request.headers, request.url)) {
+  // Cookie-authenticated mutations without Origin cannot prove same-origin intent.
+  if ((request.method !== "GET" && request.method !== "HEAD" && !origin) ||
+      (origin && origin !== requestPublicOrigin(request.headers, request.url))) {
     return response({ error: "forbidden" }, 403);
   }
 

@@ -1,6 +1,8 @@
 # B2 — Registro de gates, decisões e evidências
 Baseline observada em 2026-11-09; revisto a cada alteração de SHA. Não usar como substituto de verificação ao vivo.
 
+**Atualização mais recente:** consultar [07-GATES-EVIDENCE-20261109.md](07-GATES-EVIDENCE-20261109.md) antes de interpretar o quadro histórico abaixo. Na candidata B2, Prisma V2.1 e testes estáticos foram incorporados, a suíte unitária está em 284/284 PASS e o ESLint global permanece FAILED (30 erros / 11 avisos). O quadro abaixo foi preservado como registro de baseline, não como estado final da branch.
+
 ## Estado agregado
 PREPARAÇÃO = IMPLEMENTED; FETCH/FF PULL = VERIFIED; WORKTREE REPAIR = VERIFIED; INTEGRAÇÃO = BLOCKED; RELEASE = NO-GO.
 A PR #2 é draft, destinada a documentação e preparação; ainda não contém merge de todas as features.

@@ -15,16 +15,24 @@ export async function PATCH(request: Request, { params }: UserParams) {
     const { id } = await params;
     return withPrivilegedAdministration(request, {
         name: "USER_UPDATE", action: "WRITE", resourceType: "User", resourceId: id,
-    }, async (tx) => {
+    }, async (tx, actorUserId) => {
         const parsed = userPatch.safeParse(await request.json().catch(() => null));
         if (!parsed.success) {
             return { status: 400, data: { status: false, message: "Validation error" } };
         }
 
-        const target = await tx.user.findUnique({ where: { id }, select: { id: true, email: true } });
+        const target = await tx.user.findUnique({ where: { id }, select: { id: true, email: true, role: true } });
         if (target?.id !== id) return { status: 404, data: { status: false, message: "User not found" } };
 
         const { name, email, password, role } = parsed.data;
+        if (role && role !== "SUPERADMIN" && target.role === "SUPERADMIN") {
+            if (actorUserId === id) {
+                return { status: 400, data: { status: false, message: "Cannot demote yourself" } };
+            }
+            if (await tx.user.count({ where: { role: "SUPERADMIN" } }) <= 1) {
+                return { status: 409, data: { status: false, message: "Last superadmin cannot be demoted" } };
+            }
+        }
         const normalizedEmail = email?.toLowerCase();
         const emailChanged = normalizedEmail !== undefined && normalizedEmail !== target.email;
         const user = await tx.user.update({
@@ -45,10 +53,14 @@ export async function DELETE(request: Request, { params }: UserParams) {
     return withPrivilegedAdministration(request, {
         name: "USER_DELETE", action: "DELETE", resourceType: "User", resourceId: id,
     }, async (tx, actorUserId) => {
-        const target = await tx.user.findUnique({ where: { id }, select: { id: true } });
+        const target = await tx.user.findUnique({ where: { id }, select: { id: true, role: true } });
         if (target?.id !== id) return { status: 404, data: { status: false, message: "User not found" } };
         if (target.id === actorUserId) {
             return { status: 400, data: { status: false, message: "Cannot delete yourself" } };
+        }
+        if (target.role === "SUPERADMIN" &&
+            await tx.user.count({ where: { role: "SUPERADMIN" } }) <= 1) {
+            return { status: 409, data: { status: false, message: "Last superadmin cannot be deleted" } };
         }
 
         await tx.user.delete({ where: { id } });

@@ -1,6 +1,7 @@
 "use client";
 import { apiUrl } from "@/lib/api-url";
 
+import { AdminStepUpFields } from "@/components/admin-step-up-fields";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
@@ -27,22 +28,19 @@ export default function SettingsPage() {
         enableRegistration: true
     });
     const [systemLoading, setSystemLoading] = useState(false);
-    const [timezones, setTimezones] = useState<string[]>(["UTC", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]);
-
-    useEffect(() => {
+    const [adminReason, setAdminReason] = useState("");
+    const [adminTotp, setAdminTotp] = useState("");
+    const [timezones] = useState<string[]>(() => {
+        const defaults = ["UTC", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"];
         try {
             if (typeof Intl !== "undefined" && Intl.supportedValuesOf) {
-                const list = Intl.supportedValuesOf("timeZone");
-                if (!list.includes("UTC")) {
-                    list.push("UTC");
-                }
-                list.sort();
-                setTimezones(list);
+                return Array.from(new Set([...Intl.supportedValuesOf("timeZone"), "UTC"])).sort();
             }
         } catch (e) {
             console.error("Failed to load timezones dynamically", e);
         }
-    }, []);
+        return defaults;
+    });
 
     useEffect(() => {
         fetch(apiUrl('/api/settings/system'))
@@ -68,7 +66,11 @@ export default function SettingsPage() {
         try {
             const res = await fetch(apiUrl('/api/settings/system'), {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-wa-akg-admin-reason": adminReason.trim(),
+                    "x-wa-akg-admin-totp": adminTotp,
+                },
                 body: JSON.stringify(systemConfig)
             });
 
@@ -82,6 +84,7 @@ export default function SettingsPage() {
             toast.error(t("saveFailed"));
         } finally {
             setSystemLoading(false);
+            setAdminTotp("");
         }
     };
 
@@ -186,8 +189,10 @@ export default function SettingsPage() {
                         />
                     </div>
 
+                    {isSuperAdmin && <AdminStepUpFields idPrefix="settings-save" reason={adminReason} setReason={setAdminReason}
+                        totp={adminTotp} setTotp={setAdminTotp} />}
                     <div className="pt-2">
-                        <Button onClick={handleSaveSystem} disabled={systemLoading || !isSuperAdmin}>
+                        <Button onClick={handleSaveSystem} disabled={systemLoading || !isSuperAdmin || adminReason.trim().length < 5 || adminTotp.length !== 6}>
                             {systemLoading ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
                             {t("saveConfig")}
                         </Button>

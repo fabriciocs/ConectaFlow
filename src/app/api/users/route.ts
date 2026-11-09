@@ -1,7 +1,9 @@
 import bcrypt from "bcryptjs";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { personalTenantId } from "@/lib/tenancy/context";
-import { withPrivilegedAdministration } from "@/lib/tenancy/privileged";
+import { getPlatformAdministratorSessionUser, withPrivilegedAdministration } from "@/lib/tenancy/privileged";
 
 const createUserSchema = z.object({
     name: z.string().trim().min(2).max(120),
@@ -12,16 +14,28 @@ const createUserSchema = z.object({
 
 const userSelect = { id: true, name: true, email: true, role: true, createdAt: true } as const;
 
-export function GET(request: Request) {
-    return withPrivilegedAdministration(request, {
-        name: "USER_DIRECTORY_READ", action: "READ", resourceType: "User",
-    }, async (tx) => {
-        const users = await tx.user.findMany({
+export async function GET(request: Request) {
+    if (request.headers.has("authorization") || request.headers.has("x-api-key")) {
+        return NextResponse.json({ error: "browser_session_required" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    }
+    if (!await getPlatformAdministratorSessionUser(request)) {
+        return NextResponse.json({ status: false, error: "Forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    }
+    try {
+        const users = await prisma.user.findMany({
             orderBy: { createdAt: "desc" },
             select: { ...userSelect, _count: { select: { sessions: true } } },
         });
-        return { data: { status: true, message: "Users fetched successfully", data: users } };
-    });
+        return NextResponse.json(
+            { status: true, message: "Users fetched successfully", data: users },
+            { headers: { "Cache-Control": "no-store" } },
+        );
+    } catch {
+        return NextResponse.json(
+            { status: false, error: "User directory unavailable" },
+            { status: 503, headers: { "Cache-Control": "no-store" } },
+        );
+    }
 }
 
 export function POST(request: Request) {
