@@ -3,6 +3,7 @@ import { loadEnvConfig } from "@next/env";
 loadEnvConfig(process.cwd());
 
 import { createServer } from "http";
+import { parse as parseUrl } from "node:url";
 import next from "next";
 import { Server } from "socket.io";
 import { setupSocket } from "./socket";
@@ -82,7 +83,8 @@ app.prepare().then(async () => {
             ? [...existing, value]
             : [existing, value];
       });
-      const parsedUrl = { pathname: requestUrl.pathname, query };
+      // Next expects the complete parsed URL shape, not only pathname and query.
+      const parsedUrl = { ...parseUrl(req.url, true), pathname: requestUrl.pathname, query };
       if (handleMcpHttp && (parsedUrl.pathname === mcpEndpointPath || parsedUrl.pathname === `${mcpEndpointPath}/`)) {
         await handleMcpHttp(req, res);
         return;
