@@ -38,6 +38,19 @@ function totpSecretFor(userId: string): string | null {
   }
 }
 
+export async function getPlatformAdministratorSessionUser(request: Request): Promise<{ id: string } | null> {
+  if (request.headers.has("authorization") || request.headers.has("x-api-key")) return null;
+  const origin = request.headers.get("origin");
+  if (origin && origin !== requestPublicOrigin(request.headers, request.url)) return null;
+  const userId = (await auth())?.user?.id;
+  if (!userId) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, emailVerified: true },
+  });
+  return user?.role === "SUPERADMIN" && user.emailVerified ? { id: userId } : null;
+}
+
 /**
  * Authorize repeatable, read-only platform endpoints for a verified superadmin.
  * Mutating administrative operations must continue using withPrivilegedAdministration,

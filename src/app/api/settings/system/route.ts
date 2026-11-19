@@ -1,19 +1,11 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { getPlatformAdministratorSessionUser, withPrivilegedAdministration } from "@/lib/tenancy/privileged";
 import { resolveBrandConfig } from "@/lib/branding";
 import { prisma } from "@/lib/prisma";
+import { parseSystemSettingsPatchInput } from "@/lib/system-settings";
 
 const configId = "default";
-const settingsRead = { appName: true, logoUrl: true, faviconUrl: true, timezone: true } as const;
-const settingsInput = z.object({
-    appName: z.string().trim().min(1).optional(),
-    logoUrl: z.string().nullable().optional(),
-    faviconUrl: z.string().nullable().optional(),
-    timezone: z.string().trim().min(1).optional(),
-    enableRegistration: z.boolean().optional(),
-}).refine((value) => Object.keys(value).length > 0);
-
+const settingsRead = { appName: true, logoUrl: true, faviconUrl: true, timezone: true, enableRegistration: true } as const;
 function settingsData<T>(config: T | null) {
     if (config) return config;
     const brand = resolveBrandConfig({});
@@ -48,7 +40,7 @@ export function POST(req: Request) {
     return withPrivilegedAdministration(req, {
         name: "SYSTEM_SETTINGS_UPDATE", action: "WRITE", resourceType: "SystemConfig", resourceId: configId,
     }, async (tx) => {
-        const parsed = settingsInput.safeParse(await req.json().catch(() => null));
+        const parsed = parseSystemSettingsPatchInput(await req.json().catch(() => null));
         if (!parsed.success) {
             return { status: 400, data: { status: false, message: "Validation error" } };
         }

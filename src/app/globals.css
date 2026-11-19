@@ -129,6 +129,8 @@
   body {
     @apply bg-background text-foreground tracking-tight scroll-smooth;
   }
+  ::selection { background: color-mix(in oklab, var(--primary) 24%, transparent); }
+  :focus-visible { outline: 3px solid color-mix(in oklab, var(--ring) 72%, white); outline-offset: 3px; }
 }
 
 /* Custom Utilities for Glassmorphism & Micro-animations */
@@ -140,6 +142,9 @@
   .glass-panel {
     @apply bg-white/50 dark:bg-slate-900/50 backdrop-blur-md border border-slate-200/50 dark:border-slate-800/50;
   }
+
+  .surface-elevated { @apply border border-border/70 bg-card shadow-[0_18px_45px_-28px_rgba(15,118,110,0.45)]; }
+  .eyebrow { @apply text-[0.68rem] font-bold uppercase tracking-[0.18em] text-primary; }
   
   .hover-lift {
     @apply transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/20;

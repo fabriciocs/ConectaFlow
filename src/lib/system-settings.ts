@@ -19,8 +19,20 @@ export const systemSettingsInputSchema = z.object({
   enableRegistration: z.boolean(),
 }).strict();
 
+export const systemSettingsPatchSchema = z.object({
+  appName: z.string().trim().min(1).max(120).optional(),
+  logoUrl: assetUrl.nullable().optional(),
+  faviconUrl: assetUrl.nullable().optional(),
+  timezone: z.string().trim().min(1).max(100).optional(),
+  enableRegistration: z.boolean().optional(),
+}).strict().refine((value) => Object.keys(value).length > 0);
+
 export type SystemSettingsInput = z.infer<typeof systemSettingsInputSchema>;
 
 export function parseSystemSettingsInput(value: unknown) {
   return systemSettingsInputSchema.safeParse(value);
+}
+
+export function parseSystemSettingsPatchInput(value: unknown) {
+  return systemSettingsPatchSchema.safeParse(value);
 }

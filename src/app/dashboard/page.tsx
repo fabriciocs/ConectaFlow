@@ -20,6 +20,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { requestBasePath, withBasePath } from "@/lib/base-path";
+import { getBrandConfig } from "@/lib/branding-server";
 import { readBrowserTenantSelection, resolveTenantMembership } from "@/lib/tenancy/context";
 
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,7 @@ export default async function DashboardPage() {
     }
 
     const t = await getTranslations("dashboard");
+    const brand = await getBrandConfig();
 
     const request = new Request("http://localhost", { headers: requestHeaders });
     const membership = await resolveTenantMembership(session.user.id, readBrowserTenantSelection(request));
@@ -127,7 +129,8 @@ export default async function DashboardPage() {
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
                 <div>
-                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t("title")}</h2>
+                    <p className="eyebrow">{brand.name}</p>
+                    <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t("title")}</h2>
                     <p className="text-sm text-muted-foreground mt-1">{t("subtitle")}</p>
                 </div>
                 <Link href="/dashboard/sessions">
@@ -137,12 +140,15 @@ export default async function DashboardPage() {
                 </Link>
             </div>
 
-            <Card className="border-primary/20 bg-primary/[0.03]">
+            <Card className="surface-elevated overflow-hidden border-primary/20 bg-primary/[0.035]">
                 <CardContent className="space-y-4 p-5">
-                    <div>
-                        <p className="text-xs font-semibold uppercase tracking-widest text-primary">{t("onboarding.eyebrow")}</p>
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <p className="eyebrow">{t("onboarding.eyebrow")}</p>
                         <h3 className="mt-1 text-lg font-semibold">{t("onboarding.title")}</h3>
                         <p className="text-sm text-muted-foreground">{t("onboarding.description")}</p>
+                      </div>
+                      <Link className="text-sm font-semibold text-primary hover:underline" href="/onboarding">Configurar agora <ArrowRight className="ml-1 inline h-4 w-4" /></Link>
                     </div>
                     <ol className="grid gap-3 md:grid-cols-3">
                         <li className="rounded-lg border bg-background p-3">

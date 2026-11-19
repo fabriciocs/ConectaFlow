@@ -8,4 +8,5 @@ export function oauthIssuer(options: { configuredIssuer?: string; configuredOrig
 export function authorizationRedirectWithIssuer(redirectUri: string, issuer: string): URL;
 export function protectedResourceMetadataUrl(options: { origin: string; basePath?: string }): string;
 export function mcpResourceUrl(options: { origin: string; basePath?: string; endpointPath?: string }): string;
+export function canonicalMcpResource(options: { configuredIssuer?: string; configuredOrigin?: string; basePath?: string; endpointPath?: string }): string;
 export function protectedResourceMetadata(options: { configuredOrigin?: string; requestOrigin?: string; configuredIssuer?: string; basePath?: string; endpointPath?: string }): { resource: string; authorization_servers: string[] };
