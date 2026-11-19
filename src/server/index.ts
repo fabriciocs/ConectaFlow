@@ -1,5 +1,5 @@
 import { createServer } from "http";
-import { parse } from "url";
+import { parse as parseUrl } from "node:url";
 import next from "next";
 import { Server } from "socket.io";
 import { setupSocket } from "./socket";
@@ -68,8 +68,19 @@ app.prepare().then(async () => {
     let requestPath = "/";
     try {
       if (!req.url) return;
-      const parsedUrl = parse(req.url, true);
-      requestPath = parsedUrl.pathname || "/";
+      const requestUrl = new URL(req.url, "http://localhost");
+      requestPath = requestUrl.pathname;
+      const query: Record<string, string | string[]> = Object.create(null);
+      requestUrl.searchParams.forEach((value, key) => {
+        const existing = query[key];
+        query[key] = existing === undefined
+          ? value
+          : Array.isArray(existing)
+            ? [...existing, value]
+            : [existing, value];
+      });
+      // Next expects the complete parsed URL shape, not only pathname and query.
+      const parsedUrl = { ...parseUrl(req.url, true), pathname: requestUrl.pathname, query };
       if (handleMcpHttp && (parsedUrl.pathname === mcpEndpointPath || parsedUrl.pathname === `${mcpEndpointPath}/`)) {
         await handleMcpHttp(req, res);
         return;
