@@ -172,8 +172,10 @@ export default function WebhooksPage() {
     }, []);
 
     useEffect(() => {
-        if (sessions.length > 0) void fetchWebhooks();
-        void fetchApiKey();
+        queueMicrotask(() => {
+            if (sessions.length > 0) void fetchWebhooks();
+            void fetchApiKey();
+        });
     }, [fetchWebhooks, fetchApiKey, sessions.length]);
 
     const generateNewApiKey = async () => {

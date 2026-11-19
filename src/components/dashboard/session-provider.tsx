@@ -62,7 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
 
     useEffect(() => {
-        fetchSessions();
+        queueMicrotask(() => { void fetchSessions(); });
     }, []);
 
     const setSessionId = (id: string) => {

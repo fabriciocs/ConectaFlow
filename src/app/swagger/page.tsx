@@ -4,6 +4,7 @@ import { apiUrl } from "@/lib/api-url";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "@/components/app-link";
+import Image from "next/image";
 import SwaggerUI from "swagger-ui-react";
 import "swagger-ui-react/swagger-ui.css";
 import { ArrowLeft, BookOpen, ShieldCheck } from "lucide-react";
@@ -137,7 +138,7 @@ export default function ApiDocsPage() {
                     <div className="text-center mb-6">
                         <div className="flex justify-center mb-4" aria-label={brand.name}>
                             {brand.logoUrl ? (
-                                <img src={brand.logoUrl} alt="" className="h-12 w-12 rounded-2xl object-cover" />
+                                <Image unoptimized src={brand.logoUrl} alt="" width={48} height={48} className="h-12 w-12 rounded-2xl object-cover" />
                             ) : (
                                 <span className="h-12 w-12 rounded-2xl bg-primary text-primary-foreground grid place-items-center text-lg font-bold">{brand.initials}</span>
                             )}
@@ -215,7 +216,7 @@ export default function ApiDocsPage() {
                         </Link>
                         <div className="flex items-center gap-3">
                             {brand.logoUrl ? (
-                                <img src={brand.logoUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />
+                                <Image unoptimized src={brand.logoUrl} alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-cover" />
                             ) : (
                                 <span className="h-8 w-8 rounded-lg bg-primary text-primary-foreground grid place-items-center text-xs font-bold">{brand.initials}</span>
                             )}

@@ -224,7 +224,7 @@ export function ChatWindow({ sessionId, jid, name, onBack }: ChatWindowProps) {
         finally { setLoading(false); setLoadingMore(false); }
     }, [sessionId, jid]);
 
-    useEffect(() => { setMessages([]); setOldestTimestamp(null); setHasMore(false); fetchMessages(); }, [fetchMessages]);
+    useEffect(() => { queueMicrotask(() => { setMessages([]); setOldestTimestamp(null); setHasMore(false); void fetchMessages(); }); }, [fetchMessages]);
 
     // Auto focus input when chat changes and finished loading
     useEffect(() => {

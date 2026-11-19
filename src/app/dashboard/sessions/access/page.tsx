@@ -65,14 +65,7 @@ export default function SessionAccessPage() {
     const currentUserId = authSession?.user?.id;
     const currentUserRole = authSession?.user?.role;
 
-    // Fetch user's owned sessions — wait for authSession to be ready
-    useEffect(() => {
-        if (!authSession?.user) return; // Wait until session is loaded
-        fetchSessions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [authSession?.user]);
-
-    const fetchSessions = async () => {
+    const fetchSessions = useCallback(async () => {
         try {
             const res = await fetch(apiUrl("/api/sessions"));
             if (res.ok) {
@@ -84,8 +77,8 @@ export default function SessionAccessPage() {
                     ? allSessions
                     : allSessions.filter((s: SessionInfo) => s.userId === currentUserId);
                 setSessions(owned);
-                if (owned.length > 0 && !selectedSession) {
-                    setSelectedSession(owned[0].sessionId);
+                if (owned.length > 0) {
+                    setSelectedSession((previous) => previous || owned[0].sessionId);
                 }
             }
         } catch (error) {
@@ -94,7 +87,13 @@ export default function SessionAccessPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [currentUserId, currentUserRole, t]);
+
+    // Fetch only after the identity is known; keep the callback stable.
+    useEffect(() => {
+        if (!currentUserId) return;
+        queueMicrotask(() => { void fetchSessions(); });
+    }, [currentUserId, fetchSessions]);
 
     const fetchAccessList = useCallback(async () => {
         if (!selectedSession) return;
@@ -120,7 +119,7 @@ export default function SessionAccessPage() {
 
     useEffect(() => {
         if (selectedSession) {
-            fetchAccessList();
+            queueMicrotask(() => { void fetchAccessList(); });
         }
     }, [selectedSession, fetchAccessList]);
 

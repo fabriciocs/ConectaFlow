@@ -58,9 +58,11 @@ export default function ContactListPage() {
     const sessionIdRef = useRef(sessionId);
     const limitRef = useRef(limit);
     const searchRef = useRef(search);
-    sessionIdRef.current = sessionId;
-    limitRef.current = limit;
-    searchRef.current = search;
+    useEffect(() => {
+        sessionIdRef.current = sessionId;
+        limitRef.current = limit;
+        searchRef.current = search;
+    }, [sessionId, limit, search]);
 
     const fetchContacts = useCallback(async (query: { sessionId: string; page: number; limit: string; search: string }) => {
         if (!query.sessionId) return;

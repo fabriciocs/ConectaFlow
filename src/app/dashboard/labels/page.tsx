@@ -65,6 +65,29 @@ interface Contact {
     notify?: string;
 }
 
+// Keep the component identity stable across parent renders so state and focus are preserved.
+function ColorPicker({ selectedColor, onSelect, label }: {
+    selectedColor: number;
+    onSelect: (color: number) => void;
+    label: string;
+}) {
+    return (
+        <div className="space-y-2">
+            <Label>{label}</Label>
+            <div className="grid grid-cols-10 gap-1.5 mt-2">
+                {WAP_COLORS.map((hex, index) => (
+                    <div
+                        key={index}
+                        onClick={() => onSelect(index)}
+                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full cursor-pointer transition-all border-2 ${selectedColor === index ? 'border-foreground scale-110 ring-2 ring-foreground/20' : 'border-transparent hover:scale-105'}`}
+                        style={{ backgroundColor: hex }}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+}
+
 export default function LabelsPage() {
     const t = useTranslations("labels");
     const tCommon = useTranslations("common");
@@ -114,7 +137,7 @@ export default function LabelsPage() {
     }, [sessionId]);
 
     useEffect(() => {
-        if (sessionId) fetchLabels();
+        if (sessionId) queueMicrotask(() => { void fetchLabels(); });
     }, [sessionId, fetchLabels]);
 
     const handleCreate = async () => {
@@ -319,23 +342,6 @@ export default function LabelsPage() {
         }
     };
 
-    // --- Color Picker Component ---
-    const ColorPicker = () => (
-        <div className="space-y-2">
-            <Label>{t("colorLabel")}</Label>
-            <div className="grid grid-cols-10 gap-1.5 mt-2">
-                {WAP_COLORS.map((hex, index) => (
-                    <div
-                        key={index}
-                        onClick={() => setCurrentColor(index)}
-                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full cursor-pointer transition-all border-2 ${currentColor === index ? 'border-foreground scale-110 ring-2 ring-foreground/20' : 'border-transparent hover:scale-105'}`}
-                        style={{ backgroundColor: hex }}
-                    />
-                ))}
-            </div>
-        </div>
-    );
-
     return (
         <SessionGuard>
             <div className="max-w-5xl space-y-6">
@@ -369,7 +375,7 @@ export default function LabelsPage() {
                                     placeholder={t("namePlaceholder")}
                                 />
                             </div>
-                            <ColorPicker />
+                            <ColorPicker selectedColor={currentColor} onSelect={setCurrentColor} label={t("colorLabel")} />
                         </div>
                         <DialogFooter>
                             <Button variant="outline" onClick={() => setIsCreateOpen(false)}>{tCommon("cancel")}</Button>
@@ -540,7 +546,7 @@ export default function LabelsPage() {
                                 placeholder={t("namePlaceholder")}
                             />
                         </div>
-                        <ColorPicker />
+                        <ColorPicker selectedColor={currentColor} onSelect={setCurrentColor} label={t("colorLabel")} />
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsEditOpen(false)}>{tCommon("cancel")}</Button>

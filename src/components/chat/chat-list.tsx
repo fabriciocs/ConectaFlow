@@ -319,15 +319,17 @@ export function ChatList({ sessionId, onSelectChat, selectedJid }: ChatListProps
     const { getSocket, joinSession } = useSocket();
     const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const chatsRef = useRef<ChatContact[]>(chats);
-    chatsRef.current = chats;
+    useEffect(() => { chatsRef.current = chats; }, [chats]);
     const fetchingRef = useRef(false);
     // Incremented on every list reset so responses from a previous filter/search are discarded
     const requestIdRef = useRef(0);
 
     // Load persisted filter after mount (localStorage is unavailable during SSR)
     useEffect(() => {
-        setFilter(readStoredFilter());
-        setFilterReady(true);
+        queueMicrotask(() => {
+            setFilter(readStoredFilter());
+            setFilterReady(true);
+        });
     }, []);
 
     const handleFilterChange = (value: ChatListFilter) => {
@@ -376,9 +378,11 @@ export function ChatList({ sessionId, onSelectChat, selectedJid }: ChatListProps
         if (!filterReady) return;
         requestIdRef.current++;
         fetchingRef.current = false;
-        setChats([]);
-        setHasMore(true);
-        fetchChats();
+        queueMicrotask(() => {
+            setChats([]);
+            setHasMore(true);
+            void fetchChats();
+        });
     }, [fetchChats, filterReady]);
 
     useEffect(() => {

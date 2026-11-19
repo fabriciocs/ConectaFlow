@@ -2,6 +2,7 @@
 
 import { useBranding } from "@/components/branding-provider";
 import Link from "@/components/app-link";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 type BrandMarkProps = {
@@ -15,7 +16,10 @@ export function BrandMark({ className, imageClassName, fallbackClassName, homeLi
   const brand = useBranding();
 
   const mark = brand.logoUrl ? (
-      <img
+      <Image
+        unoptimized
+        width={64}
+        height={64}
         src={brand.logoUrl}
         alt={`${brand.name} logo`}
         className={cn("h-16 w-16 rounded-2xl object-cover", className, imageClassName)}

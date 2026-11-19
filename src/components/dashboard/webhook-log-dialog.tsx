@@ -96,9 +96,11 @@ export default function WebhookLogDialog({ webhookId, webhookName, targetSession
     // Reset log selection and fetch timezone when dialog changes state
     useEffect(() => {
         if (open) {
-            setSelectedLogId(null);
-            setShowMobileDetails(false);
-            setActiveTab("payload");
+            queueMicrotask(() => {
+                setSelectedLogId(null);
+                setShowMobileDetails(false);
+                setActiveTab("payload");
+            });
 
             const fetchTimezone = async () => {
                 try {
@@ -167,7 +169,7 @@ export default function WebhookLogDialog({ webhookId, webhookName, targetSession
     // Realtime polling
     useEffect(() => {
         if (!open) return;
-        fetchLogs();
+        queueMicrotask(() => { void fetchLogs(); });
         
         const interval = setInterval(async () => {
             try {

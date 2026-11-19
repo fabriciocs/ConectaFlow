@@ -52,7 +52,7 @@ export default function SystemMonitorPage() {
         };
 
         document.addEventListener('visibilitychange', handleVisibilityChange);
-        fetchStats();
+        queueMicrotask(() => { if (isVisible) void fetchStats(); });
 
         const interval = setInterval(() => {
             if (isVisible) fetchStats();

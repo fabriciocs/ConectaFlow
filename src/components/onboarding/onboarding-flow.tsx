@@ -65,7 +65,6 @@ export function OnboardingFlow() {
   const router = useRouter();
   const brand = useBranding();
   const t = useTranslations("dashboard.onboarding");
-  const dashboardT = useTranslations("dashboard");
   const sessionsT = useTranslations("sessions");
   const locale = useLocale();
   const copy = mcpCopy[locale as keyof typeof mcpCopy] ?? mcpCopy.en;
@@ -85,10 +84,13 @@ export function OnboardingFlow() {
       if (!stored) return;
       const parsed = JSON.parse(stored) as { sessionId?: string; name?: string };
       if (!parsed.sessionId) return;
-      setSessionId(parsed.sessionId);
-      setName(parsed.name || "");
-      // Session storage is never proof of an active WhatsApp connection.
-      setStep(1);
+      const restoredSessionId = parsed.sessionId;
+      queueMicrotask(() => {
+        setSessionId(restoredSessionId);
+        setName(parsed.name || "");
+        // Session storage is never proof of an active WhatsApp connection.
+        setStep(1);
+      });
     } catch {
       window.sessionStorage.removeItem(STORAGE_KEY);
     }

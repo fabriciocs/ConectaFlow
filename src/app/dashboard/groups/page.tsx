@@ -49,11 +49,13 @@ export default function GroupsPage() {
     }, [t]);
 
     useEffect(() => {
-        if (sessionId) {
-            fetchGroups(sessionId);
-        } else {
-            setGroups([]);
-        }
+        queueMicrotask(() => {
+            if (sessionId) {
+                void fetchGroups(sessionId);
+            } else {
+                setGroups([]);
+            }
+        });
     }, [sessionId, fetchGroups]);
 
     const handleCreateGroup = async () => {

@@ -65,7 +65,7 @@ function LoginForm() {
       if (result?.error) {
         setError(t('login.invalidCredentials'));
       } else {
-        window.location.href = withBasePath(callbackUrl, basePath);
+        window.location.assign(withBasePath(callbackUrl, basePath));
         router.refresh();
       }
     } catch {

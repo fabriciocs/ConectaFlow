@@ -37,7 +37,7 @@ export default function SettingsPage() {
                 const list = Intl.supportedValuesOf("timeZone");
                 if (!list.includes("UTC")) list.push("UTC");
                 list.sort();
-                setTimezones(list);
+                queueMicrotask(() => setTimezones(list));
             }
         } catch (e) {
             console.error("Failed to load timezones dynamically", e);

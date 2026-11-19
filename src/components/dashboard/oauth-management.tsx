@@ -40,7 +40,7 @@ export default function OAuthManagement({ canManage }: { canManage: boolean }) {
     if (canManage) setClients(await fetch(apiUrl("/api/oauth/clients"), { cache: "no-store" }).then(readJson));
   }, [canManage]);
 
-  useEffect(() => { reload().catch(() => setMessage(t("loadError"))); }, [reload, t]);
+  useEffect(() => { queueMicrotask(() => { void reload().catch(() => setMessage(t("loadError"))); }); }, [reload, t]);
 
   async function createClient(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

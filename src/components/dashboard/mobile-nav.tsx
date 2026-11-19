@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle, SheetDescri
 import { Button } from "@/components/ui/button";
 import { Menu, LogOut } from "lucide-react";
 import Link from "@/components/app-link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useAppBasePath } from "@/components/app-base-path";
@@ -41,7 +42,7 @@ export function MobileNav({ appName }: { appName?: string }) {
             <SheetContent side="left" className="w-[85vw] sm:w-[320px] p-0 flex flex-col">
                 <SheetHeader className="px-5 py-4 text-left border-b border-border">
                     <div className="flex items-center gap-3">
-                        {brand.logoUrl ? <img src={brand.logoUrl} alt="" className="h-9 w-9 rounded-lg object-cover" /> : <div className="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold" aria-hidden="true">{brand.initials}</div>}
+                        {brand.logoUrl ? <Image unoptimized src={brand.logoUrl} alt="" width={36} height={36} className="h-9 w-9 rounded-lg object-cover" /> : <div className="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold" aria-hidden="true">{brand.initials}</div>}
                         <div className="min-w-0">
                             <SheetTitle className="text-xl font-bold text-foreground truncate">{resolvedAppName}</SheetTitle>
                             <SheetDescription className="text-[11px] text-muted-foreground -mt-1 truncate">{brand.tagline}</SheetDescription>

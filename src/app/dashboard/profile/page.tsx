@@ -59,7 +59,7 @@ export default function ProfilePage() {
     }, [sessionId, t]);
 
     useEffect(() => {
-        if (sessionId) fetchProfile();
+        if (sessionId) queueMicrotask(() => { void fetchProfile(); });
     }, [sessionId, fetchProfile]);
 
     const handleUpdateName = async () => {

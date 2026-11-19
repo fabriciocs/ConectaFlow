@@ -3,7 +3,6 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
     buildInboundEventIdentity,
-    canonicalInboundPayload,
     type InboundModality,
 } from "@/lib/inbound-event-identity";
 import { inboundWebhookEnvelopeSchema } from "@/lib/inbound-event-contract";
@@ -89,10 +88,6 @@ function payloadSize(value: unknown): number {
 
 function asJsonInput(value: unknown): Prisma.InputJsonValue {
     return value as Prisma.InputJsonValue;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
 function makeJobId(): string {

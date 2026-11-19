@@ -53,7 +53,7 @@ export default function InboxPage() {
         }
     }, []);
 
-    useEffect(() => { fetchNotifications(); }, [fetchNotifications]);
+    useEffect(() => { queueMicrotask(() => { void fetchNotifications(); }); }, [fetchNotifications]);
 
     // Real-time socket for new notifications
     useEffect(() => {

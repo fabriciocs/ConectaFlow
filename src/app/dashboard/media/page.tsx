@@ -148,7 +148,7 @@ export default function MediaPage() {
         }
     }, [t]);
 
-    useEffect(() => { fetchMedia(); }, [fetchMedia]);
+    useEffect(() => { queueMicrotask(() => { void fetchMedia(); }); }, [fetchMedia]);
 
     const filteredFiles = useMemo(() => {
         return files.filter((f) => {
@@ -232,7 +232,7 @@ export default function MediaPage() {
                 });
             });
         });
-        setCollapsed(allKeys);
+        queueMicrotask(() => setCollapsed(allKeys));
     }, [grouped]);
 
     const toggleCollapse = (key: string) => {

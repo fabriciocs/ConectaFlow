@@ -108,7 +108,7 @@ export default function SessionDetailPage() {
     }, [sessionId]);
 
     useEffect(() => {
-        fetchSession();
+        queueMicrotask(() => { void fetchSession(); });
 
         const socketInstance = io({
             path: apiUrl("/api/socket/io"),
@@ -138,7 +138,7 @@ export default function SessionDetailPage() {
         }, 1000);
 
         // Fetch metrics periodically
-        fetchMetrics();
+        queueMicrotask(() => { void fetchMetrics(); });
         const metricsInterval = setInterval(fetchMetrics, 3000);
 
         return () => {

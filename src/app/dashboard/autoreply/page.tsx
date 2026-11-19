@@ -81,7 +81,7 @@ export default function AutoReplyPage() {
     }, [sessionId]);
 
     useEffect(() => {
-        if (sessionId) void fetchRules();
+        if (sessionId) queueMicrotask(() => { void fetchRules(); });
     }, [sessionId, fetchRules]);
 
     const handleCreate = async () => {

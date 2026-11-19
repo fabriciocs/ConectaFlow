@@ -133,11 +133,13 @@ export default function SchedulerPage() {
     }, [t]);
 
     useEffect(() => {
-        if (selectedSessionId) {
-            void fetchMessages(selectedSessionId, activeTab);
-        } else {
-            setMessages([]);
-        }
+        queueMicrotask(() => {
+            if (selectedSessionId) {
+                void fetchMessages(selectedSessionId, activeTab);
+            } else {
+                setMessages([]);
+            }
+        });
     }, [selectedSessionId, activeTab, fetchMessages]);
 
     const parseRecurrence = (

@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkRecordedHashes, lineageFor, parseDatabaseName, sha256 } from "../prisma-bootstrap-v2.mjs";
+import { checkRecordedHashes, lineageFor, parseDatabaseName, sha256, sha256Canonical } from "../prisma-bootstrap-v2.mjs";
 
 const v2 = "20261104000000_v2_initial_schema";
 const row = (migration_name) => ({ migration_name });
@@ -28,6 +30,21 @@ test("distinguishes V1 and V2 histories and refuses mixed versions", () => {
 
 test("SHA-256 calculation is stable", () => {
   assert.equal(sha256(Buffer.from("abc")), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+});
+
+test("canonical checksums accept Windows CRLF while detecting altered SQL", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "conectaflow-prisma-ledger-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const migration = "20261112120000_line_endings";
+  const folder = join(directory, migration);
+  mkdirSync(folder);
+  const sql = Buffer.from("CREATE TABLE sample (id INTEGER);\r\n", "utf8");
+  writeFileSync(join(folder, "migration.sql"), sql);
+  assert.equal(sha256Canonical(sql), sha256(Buffer.from("CREATE TABLE sample (id INTEGER);\n")));
+  const applied = { migration_name: migration, finished_at: new Date(), rolled_back_at: null };
+  assert.deepEqual(checkRecordedHashes([{ ...applied, checksum: sha256Canonical(sql) }], directory), []);
+  assert.deepEqual(checkRecordedHashes([{ ...applied, checksum: sha256(sql) }], directory), []);
+  assert.equal(checkRecordedHashes([{ ...applied, checksum: sha256(Buffer.from("modified")) }], directory)[0]?.reason, "checksum_or_file");
 });
 
 test("checks the applied retry and blocks unresolved or inconsistent migration rows", () => {

@@ -117,7 +117,7 @@ export default function BroadcastPage() {
     // Load history on mount & tab switch
     useEffect(() => {
         if (activeTab === "history" && sessionId) {
-            fetchHistory();
+            queueMicrotask(() => { void fetchHistory(); });
         }
     }, [activeTab, sessionId, fetchHistory]);
 

@@ -1,7 +1,7 @@
 'use client';
 import { apiUrl } from "@/lib/api-url";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,8 +41,15 @@ export function SessionManager({ user }: { user?: { id: string } | null }) {
     const [loading, setLoading] = useState(false);
     const router = useRouter();
 
+    const fetchSessions = useCallback(() => {
+        void fetch(apiUrl('/api/sessions')).then(res => res.json()).then(responseData => {
+            const data = responseData?.data || [];
+            if (Array.isArray(data)) setSessions(data);
+        });
+    }, []);
+
     useEffect(() => {
-        fetchSessions();
+        queueMicrotask(() => { void fetchSessions(); });
 
         // Init Socket
         const socketInstance = io({
@@ -71,14 +78,8 @@ export function SessionManager({ user }: { user?: { id: string } | null }) {
         return () => {
             socketInstance.disconnect();
         };
-    }, []);
+    }, [fetchSessions]);
 
-    const fetchSessions = () => {
-        fetch(apiUrl('/api/sessions')).then(res => res.json()).then(responseData => {
-            const data = responseData?.data || [];
-            if (Array.isArray(data)) setSessions(data);
-        });
-    }
 
     const createSession = async () => {
         if (!user?.id) {

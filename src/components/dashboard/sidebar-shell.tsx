@@ -1,6 +1,7 @@
 "use client";
 
 import { SidebarNav } from "./sidebar-nav";
+import Image from "next/image";
 import { useSidebar } from "./sidebar-context";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
@@ -49,7 +50,7 @@ export function SidebarShell({ appName, userName, userEmail, version }: SidebarS
                 {isCollapsed ? (
                     <div className="flex justify-center">
                         {brand.logoUrl ? (
-                            <img src={brand.logoUrl} alt={resolvedAppName} className="h-9 w-9 rounded-lg object-cover shadow-sm" />
+                            <Image unoptimized src={brand.logoUrl} alt={resolvedAppName} width={36} height={36} className="h-9 w-9 rounded-lg object-cover shadow-sm" />
                         ) : (
                             <div className="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm shadow-sm" aria-label={resolvedAppName}>
                                 {brand.initials}
@@ -60,7 +61,7 @@ export function SidebarShell({ appName, userName, userEmail, version }: SidebarS
                     <>
                         <div className="flex items-center gap-3 min-w-0">
                             {brand.logoUrl ? (
-                                <img src={brand.logoUrl} alt="" className="h-9 w-9 rounded-lg object-cover shadow-sm shrink-0" />
+                                <Image unoptimized src={brand.logoUrl} alt="" width={36} height={36} className="h-9 w-9 rounded-lg object-cover shadow-sm shrink-0" />
                             ) : (
                                 <div className="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm shadow-sm shrink-0" aria-hidden="true">
                                     {brand.initials}
