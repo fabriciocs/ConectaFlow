@@ -1,5 +1,15 @@
 #!/bin/bash
 
+# WARNING: the legacy V1 installer performs prisma db push, npm install and PM2 reload.
+# A V2 candidate must never run these operations without approved migration gates.
+V2_START_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)" || exit 20
+if [ -f "$V2_START_ROOT/docs/release-v2/PROD-V1-TO-PROD-V2-UPGRADE-SPEC.md" ]; then
+    echo 'STATUS=BLOCKED_LEGACY_UPGRADE_SCRIPT' >&2
+    echo 'Reason: start.sh is V1-only; V2 requires approved backup, migration and rollback gates.' >&2
+    echo 'Read-only preflight: node scripts/release-v2/upgrade.mjs doctor' >&2
+    exit 20
+fi
+
 # ==============================================================================
 # 🚀 WA-AKG Auto Deployment & Startup Script
 # ==============================================================================
@@ -157,11 +167,11 @@ if ! command -v pm2 &> /dev/null; then
 fi
 
 # Check if application is already running in PM2
-if pm2 show wa-akg &> /dev/null; then
-    echo -e "${YELLOW}🔄 Application 'wa-akg' is already running. Reloading to apply changes...${NC}"
-    pm2 reload wa-akg
+if pm2 show wa-evomenu &> /dev/null; then
+    echo -e "${YELLOW}🔄 Application 'wa-evomenu' is already running. Reloading to apply changes...${NC}"
+    pm2 reload wa-evomenu
 else
-    echo -e "${GREEN}🚀 Starting 'wa-akg' process using ecosystem.config.js...${NC}"
+    echo -e "${GREEN}🚀 Starting 'wa-evomenu' process using ecosystem.config.js...${NC}"
     pm2 start ecosystem.config.js
 fi
 
@@ -175,10 +185,10 @@ echo -e "${GREEN}       🎉 WA-AKG DEPLOYED SUCCESSFULLY! 🎉         ${NC}"
 echo -e "${GREEN}====================================================${NC}"
 echo -e "\n${BLUE}Useful PM2 Commands:${NC}"
 echo -e "  - View status:           ${YELLOW}pm2 status${NC}"
-echo -e "  - View real-time logs:   ${YELLOW}pm2 logs wa-akg${NC}"
+echo -e "  - View real-time logs:   ${YELLOW}pm2 logs wa-evomenu${NC}"
 echo -e "  - Monitor resources:     ${YELLOW}pm2 monit${NC}"
-echo -e "  - Stop gateway service:  ${YELLOW}pm2 stop wa-akg${NC}"
-echo -e "  - Restart service:       ${YELLOW}pm2 restart wa-akg${NC}"
+echo -e "  - Stop gateway service:  ${YELLOW}pm2 stop wa-evomenu${NC}"
+echo -e "  - Restart service:       ${YELLOW}pm2 restart wa-evomenu${NC}"
 
 echo -e "\n${BLUE}Useful Project Script Commands:${NC}"
 echo -e "  - Run Dev Mode:          ${YELLOW}npm run dev${NC}"

@@ -6,6 +6,7 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "dev": "tsx scripts/start-development.mjs",
+    "restart": "pm2 restart wa-evomenu --update-env",
     "build": "next build",
     "start": "tsx scripts/start-production.mjs",
     "lint": "eslint",
@@ -16,6 +17,7 @@
     "db:bootstrap:v2:test": "node --test scripts/__tests__/prisma-bootstrap-v2.test.mjs scripts/__tests__/container-start-v2.test.mjs",
     "make-admin": "node scripts/setup-admin.js",
     "test": "tsx --test src/i18n/__tests__/*.test.ts src/lib/__tests__/*.test.ts",
+    "test:release-v2": "node --test scripts/release-v2/upgrade.test.mjs scripts/release-v2/check-sensitive-tracked-files.test.mjs scripts/release-v2/start-guard.test.mjs scripts/security/check-tracked-secrets.test.mjs",
     "mcp:install": "npm --prefix mcp/wa-akg-mcp install",
     "mcp:start": "npm --prefix mcp/wa-akg-mcp start",
     "mcp:check": "npm --prefix mcp/wa-akg-mcp run check",
@@ -100,6 +102,7 @@
     "prisma": "^5.22.0",
     "swagger-ui-react": "^5.31.0",
     "tailwindcss": "^4",
+    "tsconfig-paths": "^3.15.0",
     "ts-morph": "^28.0.0",
     "ts-node": "^10.9.2",
     "tsx": "^4.21.0",
@@ -116,16 +119,16 @@
     "@prisma/client@5.22.0": true,
     "@prisma/engines@5.22.0": true,
     "@scarf/scarf@1.4.0": true,
-    "tree-sitter@0.22.4": true,
     "@tree-sitter-grammars/tree-sitter-yaml@0.7.1": true,
     "@whiskeysockets/baileys@7.0.0-rc14": true,
-    "core-js-pure@3.47.0": true,
-    "esbuild@0.27.2": true,
     "@swc/core@1.16.18": true,
     "prisma@5.22.0": true,
     "protobufjs@7.6.6": true,
     "sharp@0.34.5": true,
     "tree-sitter-json@0.24.8": true,
-    "unrs-resolver@1.11.1": true
+    "unrs-resolver@1.11.1": true,
+    "core-js-pure@3.51.0": true,
+    "esbuild@0.28.2": true,
+    "tree-sitter@0.21.1": true
   }
 }

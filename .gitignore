@@ -18,13 +18,16 @@
 /out/
 
 # production
-/build
+/build/
+/dist/
 
 # misc
 .DS_Store
 *.pem
 
 # debug
+*.log
+*.log.*
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -32,7 +35,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
-!.env.example
+!.env*.example
+
+# Local superadmin TOTP provisioning material
+/.wa-akg-admin-totp*
 
 # vercel
 .vercel
@@ -59,3 +65,15 @@ server.log
 # Local operational evidence and generated delivery archives
 /.remote-desktop/
 /*.zip
+/omniroute-state-*.tar.gz
+
+# Security: operational backup material and private age identities never belong in Git
+/backups/
+**/.age-backup-key
+*.agekey
+*.age-identity
+*.age-private-key
+**/backup-audit.log
+
+# Encrypted backup archives are not source artifacts
+*.age
