@@ -1,102 +1,62 @@
-
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { withPrivilegedAdministration } from "@/lib/tenancy/privileged";
+import { z } from "zod";
+
+const notificationSchema = z.object({
+    title: z.string().trim().min(1).max(180),
+    message: z.string().trim().min(1).max(4000),
+    type: z.string().trim().min(1).max(32).default("INFO"),
+    href: z.string().trim().max(2048).refine(v => !v || (v.startsWith("/") && !v.startsWith("//")) || /^https:\/\//i.test(v)).optional(),
+    targetUserId: z.string().min(1).optional(),
+    broadcast: z.boolean().default(false),
+}).strict().refine(v => v.broadcast !== !!v.targetUserId, { message: "Choose one recipient mode" });
 
 export async function GET() {
     const session = await auth();
-    if (!session?.user?.id) return NextResponse.json({ status: false, message: "Unauthorized", error: "Unauthorized" }, { status: 401 });
-
+    if (!session?.user?.id) return NextResponse.json({ status: false, error: "Unauthorized" }, { status: 401 });
     try {
         const notifications = await prisma.notification.findMany({
             where: { userId: session.user.id },
-            orderBy: { createdAt: 'desc' },
-            take: 50 // Limit to last 50
+            orderBy: { createdAt: "desc" },
+            take: 50,
         });
-        return NextResponse.json({ status: true, message: "Notifications fetched successfully", data: notifications });
+        return NextResponse.json({ status: true, message: "Notifications fetched successfully", data: notifications }, { headers: { "Cache-Control": "no-store" } });
     } catch {
-        return NextResponse.json({ status: false, message: "Error fetching notifications", error: "Error fetching notifications" }, { status: 500 });
+        return NextResponse.json({ status: false, error: "Error fetching notifications" }, { status: 500 });
     }
 }
 
-export async function POST(req: Request) {
-    const session = await auth();
-    if (!session?.user?.id) return NextResponse.json({ status: false, message: "Unauthorized", error: "Unauthorized" }, { status: 401 });
-
-    // Only SUPERADMIN can send global notifications
-    // But system might trigger it too. For now check role.
-    const user = await prisma.user.findUnique({ where: { id: session.user.id } });
-    if (user?.role !== "SUPERADMIN") {
-        return NextResponse.json({ status: false, message: "Forbidden: Only Superadmin can send notifications", error: "Forbidden" }, { status: 403 });
-    }
-
-    try {
-        const { title, message, type, href, targetUserId, broadcast } = await req.json();
-
+export async function POST(request: Request) {
+    type Emission = { userId: string; id?: string; title: string; message: string; type: string; href?: string; createdAt: string };
+    const emissions: Emission[] = [];
+    const result = await withPrivilegedAdministration(request, { name: "PLATFORM_NOTIFICATION_SEND", action: "MANAGE", resourceType: "Notification" }, async (tx) => {
+        let body: unknown;
+        try { body = await request.json(); }
+        catch { return { status: 400, data: { status: false, error: "Invalid JSON" } }; }
+        const parsed = notificationSchema.safeParse(body);
+        if (!parsed.success) return { status: 400, data: { status: false, error: "Validation error", issues: parsed.error.flatten().fieldErrors } };
+        const { title, message, type, href, targetUserId, broadcast } = parsed.data;
         if (broadcast) {
-            // Send to ALL users
-            const allUsers = await prisma.user.findMany({ select: { id: true } });
-            const notifications = allUsers.map((u: { id: string }) => ({
-                userId: u.id,
-                title,
-                message,
-                type: type || "INFO",
-                href,
-                read: false
-            }));
-
-            await prisma.notification.createMany({ data: notifications });
-
-            // Emit Socket.IO event for each user
-            const io = global.io;
-            if (io) {
-                allUsers.forEach((u: { id: string }) => {
-                    io.to(`user:${u.id}`).emit('notification:new', {
-                        userId: u.id,
-                        title,
-                        message,
-                        type: type || "INFO",
-                        href,
-                        createdAt: new Date().toISOString(),
-                        read: false
-                    });
-                });
-            }
-
-            return NextResponse.json({ status: true, message: "Notifications broadcasted successfully", data: { count: allUsers.length } });
-        } else if (targetUserId) {
-            // Send to specific user
-            const notification = await prisma.notification.create({
-                data: {
-                    userId: targetUserId,
-                    title,
-                    message,
-                    type: type || "INFO",
-                    href,
-                }
-            });
-
-            // Emit Socket.IO event
-        const io = global.io;
-            if (io) {
-                io.to(`user:${targetUserId}`).emit('notification:new', {
-                    id: notification.id,
-                    userId: targetUserId,
-                    title,
-                    message,
-                    type: type || "INFO",
-                    href,
-                    createdAt: notification.createdAt
-                });
-            }
-
-            return NextResponse.json({ status: true, message: "Notification sent successfully" });
+            const users = await tx.user.findMany({ select: { id: true } });
+            await tx.notification.createMany({ data: users.map(u => ({
+                userId: u.id, title, message, type, href, read: false,
+            })) });
+            for (const u of users) emissions.push({ userId: u.id, title, message, type, href, createdAt: new Date().toISOString() });
+            return { data: { status: true, message: "Notifications broadcasted successfully", data: { count: users.length } } };
         }
-
-        return NextResponse.json({ status: false, message: "Invalid Request", error: "Provide targetUserId or broadcast=true" }, { status: 400 });
-
-    } catch (e) {
-        console.error(e);
-        return NextResponse.json({ status: false, message: "Error creating notification", error: "Error creating notification" }, { status: 500 });
+        const recipient = await tx.user.findUnique({ where: { id: targetUserId! }, select: { id: true } });
+        if (!recipient) return { status: 404, data: { status: false, error: "Recipient not found" } };
+        const notification = await tx.notification.create({
+            data: { userId: recipient.id, title, message, type, href },
+        });
+        emissions.push({ id: notification.id, userId: recipient.id, title, message, type, href, createdAt: notification.createdAt.toISOString() });
+        return { data: { status: true, message: "Notification sent successfully" } };
+    });
+    // Do not emit before the database transaction and privileged audit commit.
+    if (result.ok && global.io) {
+        for (const event of emissions) global.io.to(`user:${event.userId}`).emit("notification:new", event);
     }
+    return result;
 }

@@ -7,16 +7,20 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
   try {
+    const params = await formParameters(request);
+    const grantType = params.get("grant_type");
+    if (!grantType) throw new OAuthError("grant_type is required");
+    // Fail closed for unsupported grants before opening a rate-limit or client-lookup dependency.
+    if (grantType === "client_credentials") throw new OAuthError("The client_credentials grant is not supported", "unsupported_grant_type");
+    if (grantType !== "authorization_code" && grantType !== "refresh_token") {
+      throw new OAuthError("Unsupported grant_type", "unsupported_grant_type");
+    }
     const rate = await checkOAuthRateLimitDistributed("token", trustedProxyClientIp(request), { limit: 30, windowMs: 5 * 60 * 1000 });
     if (!rate.allowed) {
       const response = oauthJson({ error: "slow_down", error_description: "Too many token requests" }, 429);
       response.headers.set("Retry-After", String(rate.retryAfterSeconds));
       return response;
     }
-    const params = await formParameters(request);
-    const grantType = params.get("grant_type");
-    if (!grantType) throw new OAuthError("grant_type is required");
-    if (grantType === "client_credentials") throw new OAuthError("The client_credentials grant is not supported", "unsupported_grant_type");
 
     const credentials = clientCredentials(request, params);
     const client = await getClient(credentials.clientId);

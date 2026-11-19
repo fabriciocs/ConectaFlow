@@ -22,9 +22,9 @@ export function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-function sha256CanonicalTextFile(file) {
-  const text = readFileSync(file, "utf8").replace(/\r\n?/g, "\n");
-  return sha256(text);
+// Git may convert LF to CRLF on Windows. Pinned SQL/schema checksums use canonical LF.
+export function sha256Canonical(bytes) {
+  return sha256(Buffer.from(bytes.toString("utf8").replace(/\r\n/g, "\n"), "utf8"));
 }
 
 export function parseDatabaseName(rawUrl) {
@@ -65,14 +65,30 @@ function parseArgs(argv) {
 
 function checkManifest() {
   const manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
-  const schemaHash = sha256CanonicalTextFile(CANONICAL_SCHEMA);
+  const schemaHash = sha256Canonical(readFileSync(CANONICAL_SCHEMA));
   const migrationPath = path.join(V2_ROOT, "migrations", manifest.migrationName, "migration.sql");
-  const baselineHash = sha256CanonicalTextFile(migrationPath);
+  const baselineHash = sha256Canonical(readFileSync(migrationPath));
   if (manifest.schemaSha256 !== schemaHash) {
     throw new Error("SCHEMA_CHANGED: criar revisao de migracao V1/V2 antes de prosseguir");
   }
   if (manifest.baselineSha256 !== baselineHash) {
     throw new Error("BASELINE_CHANGED: SQL V2 imutavel foi modificado");
+  }
+  if (manifest.additiveMigrations !== undefined) {
+    if (!Array.isArray(manifest.additiveMigrations)) throw new Error("INVALID_ADDITIVE_MIGRATIONS");
+    for (const item of manifest.additiveMigrations) {
+      if (!/^\d{14}_[a-zA-Z0-9_]+$/.test(item.name) || !/^[a-f0-9]{64}$/.test(item.sha256)) {
+        throw new Error("INVALID_ADDITIVE_MIGRATION_ENTRY");
+      }
+      const file = path.join(V2_ROOT, "migrations", item.name, "migration.sql");
+      const source = path.join(V1_MIGRATIONS, item.name, "migration.sql");
+      if (!existsSync(file) || sha256Canonical(readFileSync(file)) !== item.sha256) {
+        throw new Error("ADDITIVE_MIGRATION_CHECKSUM_CHANGED");
+      }
+      if (!existsSync(source) || sha256Canonical(readFileSync(source)) !== item.sha256) {
+        throw new Error("V1_V2_ADDITIVE_HISTORY_DIVERGED");
+      }
+    }
   }
   if (!/^2\.\d+\.\d+$/.test(manifest.schemaVersion)) throw new Error("Versao do manifesto nao suportada");
   return manifest;
@@ -96,20 +112,8 @@ export function checkRecordedHashes(rows, migrationsPath) {
       continue;
     }
     const file = path.join(migrationsPath, item.migration_name, "migration.sql");
-    if (!existsSync(file)) {
-      mismatches.push({ migration: item.migration_name, reason: "file_missing" });
-      continue;
-    }
-    const fileChecksum = sha256CanonicalTextFile(file);
-    const rawFileChecksum = sha256(readFileSync(file));
-    if (item.checksum !== fileChecksum && item.checksum !== rawFileChecksum) {
-      mismatches.push({
-        migration: item.migration_name,
-        reason: "checksum_mismatch",
-        recordedChecksum: item.checksum,
-        fileChecksum,
-        rawFileChecksum,
-      });
+    if (!existsSync(file) || (item.checksum !== sha256(readFileSync(file)) && item.checksum !== sha256Canonical(readFileSync(file)))) {
+      mismatches.push({ migration: item.migration_name, reason: "checksum_or_file" });
     }
   }
   return mismatches;

@@ -35,9 +35,7 @@ export default function SettingsPage() {
         try {
             if (typeof Intl !== "undefined" && Intl.supportedValuesOf) {
                 const list = Intl.supportedValuesOf("timeZone");
-                if (!list.includes("UTC")) {
-                    list.push("UTC");
-                }
+                if (!list.includes("UTC")) list.push("UTC");
                 list.sort();
                 setTimezones(list);
             }
@@ -96,6 +94,7 @@ export default function SettingsPage() {
             toast.error(t("saveFailed"));
         } finally {
             setSystemLoading(false);
+            setAdminTotp("");
         }
     };
 

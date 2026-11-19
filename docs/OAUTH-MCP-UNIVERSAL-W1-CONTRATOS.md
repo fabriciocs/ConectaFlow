@@ -1,9 +1,9 @@
 # ConectaFlow / WA-AKG — W1: Contratos de arquitetura OAuth/MCP Universal
 
-Data: 2026-11-04  
-Status: **IMPLEMENTED (especificação independente); BLOCKED (revisão multiagente e validação no Windows)**  
-Base inspecionada: `feature/multi-tenant-isolation-20261103`, HEAD `86b3b0a` quando verificado.  
-Documentos de referência no checkout: `docs/OAUTH-MCP-UNIVERSAL-METAESPECIFICACAO.md` e `docs/OAUTH-MCP-UNIVERSAL-AGENTS.json`.  
+Data: 2026-11-04
+Status: **IMPLEMENTED (especificação independente); BLOCKED (revisão multiagente e validação no Windows)**
+Base inspecionada: `feature/multi-tenant-isolation-20261103`, HEAD `86b3b0a` quando verificado.
+Documentos de referência no checkout: `docs/OAUTH-MCP-UNIVERSAL-METAESPECIFICACAO.md` e `docs/OAUTH-MCP-UNIVERSAL-AGENTS.json`.
 
 > Este arquivo documenta contratos e testes propostos. Nenhuma nova função, tabela, endpoint, migração ou integração externa é declarada operacional. A cópia foi gerada separadamente porque o Remote Desktop Commander parou de responder antes da confirmação da gravação no Windows.
 

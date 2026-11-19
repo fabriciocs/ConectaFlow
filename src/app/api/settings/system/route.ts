@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAuthenticatedUser } from "@/lib/api-auth";
+import { getPlatformAdministratorSessionUser, withPrivilegedAdministration } from "@/lib/tenancy/privileged";
 import { resolveBrandConfig } from "@/lib/branding";
 import { prisma } from "@/lib/prisma";
-import { withPrivilegedAdministration } from "@/lib/tenancy/privileged";
 
 const configId = "default";
 const settingsRead = { appName: true, logoUrl: true, faviconUrl: true, timezone: true } as const;
@@ -32,7 +31,7 @@ export async function GET(request: Request) {
     }
 
     try {
-        if (request.headers.has("authorization") || request.headers.has("x-api-key") || !await getAuthenticatedUser()) {
+        if (!await getPlatformAdministratorSessionUser(request)) {
             return NextResponse.json({ status: false, message: "Unauthorized" }, { status: 401 });
         }
         const config = await prisma.systemConfig.findUnique({ where: { id: configId }, select: settingsRead });
@@ -45,11 +44,11 @@ export async function GET(request: Request) {
     }
 }
 
-export function POST(request: Request) {
-    return withPrivilegedAdministration(request, {
+export function POST(req: Request) {
+    return withPrivilegedAdministration(req, {
         name: "SYSTEM_SETTINGS_UPDATE", action: "WRITE", resourceType: "SystemConfig", resourceId: configId,
     }, async (tx) => {
-        const parsed = settingsInput.safeParse(await request.json().catch(() => null));
+        const parsed = settingsInput.safeParse(await req.json().catch(() => null));
         if (!parsed.success) {
             return { status: 400, data: { status: false, message: "Validation error" } };
         }

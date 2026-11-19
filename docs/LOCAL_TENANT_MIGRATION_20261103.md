@@ -18,7 +18,7 @@
 
 **Próximo gate:** planejar separadamente o backfill auditável das relações legadas e validar 2 tenants/2 usuários com banco isolado antes de declarar o isolamento completo VERIFIED.
 
-Evidências locais: `%LOCALAPPDATA%\WA-AKG\MigrationSafety\20261103-additive-tenant\backup-evidence.json`, `restore-verified.json` e `deploy-evidence.json`. 
+Evidências locais: `%LOCALAPPDATA%\WA-AKG\MigrationSafety\20261103-additive-tenant\backup-evidence.json`, `restore-verified.json` e `deploy-evidence.json`.
 
 ## Falhas intermediárias e limites da validação
 

@@ -1,6 +1,8 @@
 "use client";
 
 import { apiUrl } from "@/lib/api-url";
+import { AdminStepUpFields } from "@/components/admin-step-up-fields";
+
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +28,8 @@ export default function NotificationAdminPage() {
     const [targetUserId, setTargetUserId] = useState("");
     const [href, setHref] = useState("");
     const [loading, setLoading] = useState(false);
+    const [adminReason, setAdminReason] = useState("");
+    const [adminTotp, setAdminTotp] = useState("");
 
     const handleSend = async () => {
         if (!title || !message) return toast.error(t("toastTitleMessageRequired"));
@@ -35,7 +39,7 @@ export default function NotificationAdminPage() {
         try {
             const res = await fetch(apiUrl("/api/notifications"), {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", "x-wa-akg-admin-reason": adminReason.trim(), "x-wa-akg-admin-totp": adminTotp },
                 body: JSON.stringify({
                     title,
                     message,
@@ -61,6 +65,7 @@ export default function NotificationAdminPage() {
             toast.error(t("toastSendError"));
         } finally {
             setLoading(false);
+            setAdminTotp("");
         }
     };
 
@@ -123,8 +128,10 @@ export default function NotificationAdminPage() {
                             </div>
                         )}
 
+                        <AdminStepUpFields idPrefix="notification-send" reason={adminReason} setReason={setAdminReason}
+                            totp={adminTotp} setTotp={setAdminTotp} />
                         <div className="pt-4">
-                            <Button className="w-full" onClick={handleSend} disabled={loading}>
+                            <Button className="w-full" onClick={handleSend} disabled={loading || adminReason.trim().length < 5 || adminTotp.length !== 6}>
                                 {loading ? <CheckCircle2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                                 {t("sendButton")}
                             </Button>

@@ -1,9 +1,16 @@
 {
-    "schemaVersion":  "2.0.1",
-    "prismaVersion":  "5.22.0",
-    "migrationName":  "20261104000000_v2_initial_schema",
-    "sourceCommit":  "4b46ff7c9740e2eb94c089564d9d82165fbdac31",
-    "schemaSha256":  "3a885bc6b2b83ffd31267387e6129e2a1669a1fbf16c2d554d239aa4daa61af0",
-    "baselineSha256":  "fb2e02443502daf0f0845045f759201d86c7319c225194771e8b7d3dd638b7a4",
-    "notes":  "Immutable V2 baseline plus additive 20261118000000_add_channel_identity_linking migration; hashes use LF-normalized text"
+  "schemaVersion": "2.1.0",
+  "prismaVersion": "5.22.0",
+  "migrationName": "20261104000000_v2_initial_schema",
+  "sourceCommit": "86b3b0a4c21955e41e311ed9c081665781f79f2b",
+  "schemaSha256": "3a885bc6b2b83ffd31267387e6129e2a1669a1fbf16c2d554d239aa4daa61af0",
+  "baselineSha256": "fb2e02443502daf0f0845045f759201d86c7319c225194771e8b7d3dd638b7a4",
+  "notes": "Immutable V2.0 baseline plus checksum-pinned V2.1 identity-linking migration; preserved V1 lineage",
+  "previousSchemaSha256": "d0bef44658a5cf9d601168e005e6ce0073c3f2e66391eb30d852bf7637161f03",
+  "additiveMigrations": [
+    {
+      "name": "20261108120000_add_channel_identity_linking",
+      "sha256": "d86aedc35ad3fa1e1705487d1121fa60a4a99619c3092e0550dd249c65997d25"
+    }
+  ]
 }
