@@ -76,8 +76,11 @@ function ColorPicker({ selectedColor, onSelect, label }: {
             <Label>{label}</Label>
             <div className="grid grid-cols-10 gap-1.5 mt-2">
                 {WAP_COLORS.map((hex, index) => (
-                    <div
-                        key={index}
+                    <button
+                        type="button"
+                        key={hex}
+                        aria-label={hex}
+                        aria-pressed={selectedColor === index}
                         onClick={() => onSelect(index)}
                         className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full cursor-pointer transition-all border-2 ${selectedColor === index ? 'border-foreground scale-110 ring-2 ring-foreground/20' : 'border-transparent hover:scale-105'}`}
                         style={{ backgroundColor: hex }}

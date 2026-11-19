@@ -120,3 +120,13 @@ Os scripts propostos em scripts/release-b2/ (ainda não implementados) devem usa
 Saída de sucesso: STATUS, ACTION_ID, EXIT_CODE, SHA, VALIDATED e caminho protegido dos logs. Em falha: abrir somente stderr relevante e contexto mínimo.
 Rastreabilidade: B2-AC → B2-TASK → branch/commit → teste → resultado/exit → evidência imutável → gate.
 Checklist final: zero alterações de terceiros descartadas, zero segredos publicados, PR/release e runtime com SHA confirmado, restore comprovado, docs corretas e responsáveis cientes.
+
+## Errata operacional e próximo gate — revisão de 2026-11-09
+
+Os registros iniciais desta página foram redigidos antes da integração da infraestrutura V2.1 na candidata. **O estado posterior comprovado** consta em 10-V1-RECONCILIATION-TENANTS-20261109.md e 05-GATE-TRACKER.md; não executar etapas antigas por considerá-las automaticamente válidas.
+
+O roteador scripts/prisma-bootstrap-v2.mjs suporta duas linhagens: bancos V2 novos usam seu histórico V2; bancos V1 reconciliados preservam o ledger V1, com acesso somente após confirmação da base de destino, ausência de checksum drift e --allow-legacy-deploy explícito. Não aplicar o histórico V2 sobre ledger V1 e não utilizar migrate resolve em bancos existentes sem aprovação específica e verificação física de todas as pós-condições.
+
+**VERIFIED no sandbox:** Test-V1-Operational-Upgrade.ps1, MySQL 8.0.40 na porta 43311, 45 tabelas; 15 migrações V1 aplicadas e 16 linhas de histórico (tentativa histórica falhada/rolled-back). A inspeção antes e depois teve zero checksumErrors, a validação de banco incorreto e a ausência de autorização recusaram deploy, o roteador permitiu somente o caso explicitamente autorizado, repetiu o deploy sem pendências, preservou dados e ledger V1 e não criou migração V2. Prisma diff físico independente EXIT 0. Backup, falha simulada e restauração em base separada aprovados. Testes unitários do roteador 7/7 PASS.
+
+**Ainda BLOCKED para upgrade existente:** escolher e autorizar uma cópia V1 representativa com procedência B1 identificada, conferir backup/restauração e configurações do motor, mascarar dados sensíveis, validar endpoints de administração/MFA, mídias e mensagens, aprovar R13–R15, RPO/RTO e janela. Nenhum dado real ou serviço em produção foi alterado.

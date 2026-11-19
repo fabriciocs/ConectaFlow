@@ -280,3 +280,29 @@ Estados de tarefa: PROPOSED → IMPLEMENTED → TESTED → VERIFIED; usar FAILED
 - Revisão independente de coerência/cobertura: PASS; dez achados rastreados, permissões e rollback revisados, sem lacuna impeditiva identificada.
 - Verificação documental: 16 tarefas R00–R15 presentes, gates G0–G6 definidos e ausência de whitespace final indevido. Alterações CIMD preexistentes preservadas.
 - Este PASS aprova somente a estrutura do plano. Implementação, versões futuras, recuperação e encerramento dos achados não foram verificados. Todas as tarefas continuam PROPOSED; o gate de segurança do produto permanece FAIL.
+
+## Evidências de revalidação R13–R15 — 2026-11-10
+
+Esta seção registra evidências posteriores à classificação PROPOSED original. Os critérios de aceite acima continuam obrigatórios.
+
+### R13 — FAILED como gate agregado
+
+Na candidata release/b2-integration-20261109, HEAD ec0ea27 com alterações dirty preservadas, TypeScript sem emissão, ESLint global, npm test, bootstrap Prisma V2, MCP check e MCP test retornaram EXIT 0. A suíte da aplicação concluiu 284/284 PASS, a do Prisma 7/7 PASS e a do MCP 12/12 PASS. Os 30 cenários HTTP sintéticos de dois tenants, OWNER/VIEWER, API keys e OAuth/PKCE foram verificados em ensaio anterior.
+
+A auditoria atual de dependências de produção (npm audit --omit=dev --json) retornou EXIT 1 e relatou **49 entradas de pacotes vulneráveis: 41 high, 8 moderate, zero critical**. Essa contagem representa entradas de pacotes, não necessariamente vulnerabilidades independentes ou todas exploráveis. Dependências diretas afetadas a triar incluem next-auth, @whiskeysockets/baileys, jimp, nodemailer, systeminformation, wa-sticker-formatter e zod. Recomendações automáticas envolvem downgrades ou mudanças de major incompatíveis em alguns casos. Nenhuma dependência foi alterada, nem executado npm audit fix --force. Ainda faltam triagem de alcançabilidade, correções e regressão direcionada, integração Socket.IO com identidade revogada, revisão de artefatos privados e baseline imutável da worktree dirty.
+
+### MFA e superadministrador — PARTIAL
+
+O relatório HTTP histórico em %LOCALAPPDATA%\WA-AKG\MigrationSafety\clean-prisma-0f2851246a36\network-e2e.stdout.log foi verificado como ADMIN_MFA_E2E_VERIFIED, com 17 casos sintéticos em 2026-11-04. Isso é evidência válida para aquele ensaio, **não comprova execução sobre a candidata B2 atual**. Na revisão presente, uma restrição de segurança da ferramenta impediu concluir a configuração TOTP de um novo teste HTTP; scripts criados e incompletos nesta rodada foram removidos após confirmação de exclusividade/untracked, sem tocar em arquivos existentes. Testes unitários atuais cobrem vetores RFC 6238, contratos administrativos, auditoria e rejeição de bearer. Provisionamento para contas reais, recuperação/rotação de TOTP, concorrência e regressão HTTP na B2 atual seguem NOT_VERIFIED.
+
+### R14 — PARTIAL / BLOCKED
+
+Backup e recuperação de SQL sintético aprovados: 45 tabelas, 15 migrações concluídas, checksum íntegro e falha simulada restaurada em outro schema. Faltam autorização e origem de base V1 representativa, backup de mídia privada, AuthState, chaves protegidas, validação em staging, RPO/RTO medidos, monitoramento, cold start e rollback de serviço.
+
+### R15 — BLOCKED / NOT RUN
+
+R13 e R14 não foram aprovados integralmente; B1 ainda não tem origem inequívoca; alertas de dependências relevantes permanecem em triagem; nenhuma autorização específica de publicação foi dada. Não houve push, merge, release ou deploy.
+
+Evidências privadas: %LOCALAPPDATA%\ConectaFlow\B2\r13-regression-20261110-001925 e %LOCALAPPDATA%\ConectaFlow\B2\r13-dependency-audit-20261110-003037. Consultar também docs/B2/05-GATE-TRACKER.md antes de decidir release. Não publicar logs com segredos.
+
+Verificação complementar: a auditoria separada das dependências de produção do pacote MCP, npm --prefix mcp/wa-akg-mcp audit --omit=dev --json, retornou EXIT 0 e zero alertas. A auditoria do projeto principal permanece FAIL com 49 entradas; não combinar os resultados como se ambos os grafos de dependência estivessem livres de alertas. Relatório MCP: %LOCALAPPDATA%\ConectaFlow\B2\r13-dependency-audit-20261110-003037\mcp-audit-prod.json.

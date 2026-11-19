@@ -13,8 +13,13 @@ export async function getBrandConfig(): Promise<BrandConfig> {
     APP_TAGLINE: process.env.APP_TAGLINE,
     APP_DESCRIPTION: process.env.APP_DESCRIPTION,
   };
-  let brand: BrandConfig;
+  // Static build and first-install flows have no database connection yet.
+  // Keep the configured public brand instead of logging a Prisma error.
+  if (!process.env.DATABASE_URL) {
+    return resolveBrandConfig({ environment });
+  }
 
+  let brand: BrandConfig;
   try {
     const systemConfig = await prisma.systemConfig.findUnique({ where: { id: "default" } });
     brand = resolveBrandConfig({ systemConfig, environment });

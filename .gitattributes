@@ -1,0 +1,5 @@
+# Preserve Prisma migration checksum bytes across Windows/Linux checkouts.
+# Historical migrations are LF except two CRLF-checksummed revisions.
+prisma/migrations/**/migration.sql text eol=lf
+prisma/migrations/20261103190500_additive_multi_tenancy/migration.sql text eol=crlf
+prisma/migrations/20261108120000_add_channel_identity_linking/migration.sql text eol=crlf
