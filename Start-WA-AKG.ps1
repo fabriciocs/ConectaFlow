@@ -1,13 +1,13 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [string]$ProjectPath = 'C:\repos\WA-AKG',
+    [string]$ProjectPath = 'C:\repos\ConectaFlow',
     [int]$Port = 43000,
     [int]$StartupTimeoutSeconds = 120
 )
 
 $ErrorActionPreference = 'Stop'
-$logDir = Join-Path $env:TEMP 'WA-AKG'
+$logDir = Join-Path $env:TEMP 'ConectaFlow'
 $stdoutLog = Join-Path $logDir 'server.stdout.log'
 $stderrLog = Join-Path $logDir 'server.stderr.log'
 

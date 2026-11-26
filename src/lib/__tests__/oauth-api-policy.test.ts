@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasRequiredOAuthScope, normalizeApiPathname, requiredOAuthScopes } from "../oauth/api-policy";
+import {
+  getSessionScopeTarget,
+  hasRequiredOAuthScope,
+  normalizeApiPathname,
+  requiredOAuthScopes,
+} from "../oauth/api-policy";
 import { hasCompatibleScopeSet } from "../oauth/scopes";
 import { familyAccessTokenWhere } from "../oauth/token-family";
 
@@ -45,6 +50,33 @@ test("OAuth API path normalization accepts only the configured base path or exac
   assert.equal(normalizeApiPathname("/wa-akg/api/messages/session-1", "/wa-akg"), "/api/messages/session-1");
   assert.equal(normalizeApiPathname("/api/messages/session-1", "/wa-akg"), "/api/messages/session-1");
   assert.equal(normalizeApiPathname("/untrusted/api/messages/session-1", "/wa-akg"), null);
+});
+
+test("processing reads require a read scope and only authorize exact GET routes", () => {
+  assert.deepEqual(requiredOAuthScopes("GET", "/api/processing-jobs/job-1"), ["api:read", "sessions:read"]);
+  assert.deepEqual(requiredOAuthScopes("GET", "/api/processing-results/session-1"), ["api:read", "sessions:read"]);
+  assert.equal(permits("GET", "/api/processing-jobs/job-1", ["api:read"]), true);
+  assert.equal(permits("GET", "/api/processing-results/session-1", ["sessions:read"]), true);
+  assert.equal(permits("POST", "/api/processing-jobs/job-1", ["api:write"]), false);
+  assert.equal(permits("GET", "/api/processing-jobs", ["api:read"]), false);
+  assert.equal(permits("GET", "/api/processing-results/session-1/nested", ["api:read"]), false);
+});
+
+test("delegated session scope distinguishes a processing job from a public session identifier", () => {
+  assert.deepEqual(getSessionScopeTarget("/api/processing-jobs/job-1"), {
+    kind: "processing-job",
+    identifier: "job-1",
+  });
+  assert.deepEqual(getSessionScopeTarget("/api/processing-results/session-1"), {
+    kind: "session",
+    identifier: "session-1",
+  });
+  assert.deepEqual(getSessionScopeTarget("/api/messages/session-1/search"), {
+    kind: "session",
+    identifier: "session-1",
+  });
+  assert.equal(getSessionScopeTarget("/api/processing-jobs/job-1/nested"), null);
+  assert.equal(getSessionScopeTarget("/api/processing-results"), null);
 });
 
 test("access-token family revocation filters preserve separate grants", () => {

@@ -174,7 +174,7 @@ async function main() {
 
     const crossUser = await mcpCall(firstBase, tokens.userB, firstSessionId, 4, "tools/list");
     assert.equal(crossUser.response.status, 403, crossUser.text);
-    assert.match(crossUser.text, /another OAuth client or user/);
+    assert.match(crossUser.text, /another OAuth grant/);
 
     const secondUserA = await initialize(secondBase, tokens.userA, "user-a-on-replica-b");
     assert.notEqual(secondUserA.sessionId, firstSessionId, "each replica must issue an independent MCP session id");
@@ -182,6 +182,7 @@ async function main() {
     const secondUserB = await initialize(secondBase, tokens.userB, "user-b-on-replica-b");
     const userBUsingUserASession = await mcpCall(secondBase, tokens.userB, secondUserA.sessionId, 5, "tools/list");
     assert.equal(userBUsingUserASession.response.status, 403, userBUsingUserASession.text);
+    assert.match(userBUsingUserASession.text, /another OAuth grant/);
 
     const firstSessions = await mcpCall(firstBase, tokens.userA, firstSessionId, 6, "tools/call", {
       name: "wa_akg_get_sessions",

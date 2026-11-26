@@ -2,13 +2,14 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createTranslator } from "next-intl";
 import { locales } from "../config";
 import type en from "../messages/en.json";
 
 type Messages = { [key: string]: string | Messages };
 
-const messagesDir = path.join(__dirname, "..", "messages");
+const messagesDir = fileURLToPath(new URL("../messages", import.meta.url));
 
 function load(locale: string): Messages {
     return JSON.parse(fs.readFileSync(path.join(messagesDir, `${locale}.json`), "utf8"));

@@ -60,6 +60,40 @@ test("write operations require grant operation capabilities", async () => {
   }
 });
 
+test("OpenAPI documents the authorized processing read routes with bounded inputs", async () => {
+  const spec = JSON.parse(await readFile(path.resolve(root, "../../swagger.json"), "utf8"));
+  const jobPath = spec.paths["/processing-jobs/{jobId}"];
+  const resultPath = spec.paths["/processing-results/{sessionId}"];
+
+  assert.deepEqual(Object.keys(jobPath), ["get"]);
+  assert.deepEqual(Object.keys(resultPath), ["get"]);
+  assert.equal(jobPath.get.parameters[0].name, "jobId");
+  assert.equal(jobPath.get.parameters[0].in, "path");
+  assert.equal(jobPath.get.parameters[0].required, true);
+  assert.equal(resultPath.get.parameters.find((parameter) => parameter.name === "sessionId").required, true);
+  assert.deepEqual(resultPath.get.parameters.find((parameter) => parameter.name === "status").schema.enum, ["COMPLETED", "PARTIAL", "FAILED", "BLOCKED"]);
+  assert.equal(resultPath.get.responses[200].content["application/json"].schema.properties.pagination.type, "object");
+  assert.match(spec.components.schemas.ProcessingJob.description, /raw payload/);
+});
+
+test("processing read routes are exposed only with MCP and API read scopes", async () => {
+  const scopedRead = { scopes: ["mcp:read", "api:read"], sessionScope: ["session-db-id"], sessionCapabilities: { "session-db-id": "READ" } };
+  const unscoped = { scopes: ["mcp:read"] };
+
+  assert.equal(isAllowedOperation("get", "/processing-jobs/{jobId}", scopedRead), true);
+  assert.equal(isAllowedOperation("get", "/processing-results/{sessionId}", scopedRead), true);
+  assert.equal(isAllowedOperation("get", "/processing-jobs/{jobId}", unscoped), false);
+  assert.equal(isAllowedOperation("get", "/processing-results/{sessionId}", unscoped), false);
+  assert.equal(isAllowedOperation("get", "/processing-results/{sessionId}/nested", scopedRead), false);
+  assert.equal(isAllowedOperation("post", "/processing-jobs/{jobId}", scopedRead), false);
+  assert.equal(isAllowedOperation("post", "/processing-results/{sessionId}", scopedRead), false);
+
+  assert.equal(isAllowedInvocation("get", "/processing-jobs/{jobId}", { jobId: "job-1" }, scopedRead), true);
+  assert.equal(isAllowedInvocation("get", "/processing-jobs/{jobId}", { jobId: "  " }, scopedRead), false);
+  assert.equal(isAllowedInvocation("get", "/processing-results/{sessionId}", { sessionId: "session-db-id" }, scopedRead), true);
+  assert.equal(isAllowedInvocation("get", "/processing-results/{sessionId}", { sessionId: "other-session" }, scopedRead), false);
+});
+
 test("default OpenAPI path points to the repository swagger file", async () => {
   const source = await readFile(path.join(root, "src", "server.mjs"), "utf8");
   assert.match(source, /\.\.\/\.\.\/\.\.\/swagger\.json/);

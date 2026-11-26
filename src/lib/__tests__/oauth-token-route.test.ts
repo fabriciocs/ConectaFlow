@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { POST } from "@/app/api/oauth/token/route";
 import { prisma } from "@/lib/prisma";
 
-function disabledGrantRequest() {
+function unsupportedGrantRequest() {
   return new NextRequest("http://localhost/api/oauth/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -12,16 +12,11 @@ function disabledGrantRequest() {
   });
 }
 
-test("OAuth token endpoint rejects client_credentials after a successful rate-limit gate", async (t) => {
-  // Isolate the distributed rate limiter: no external database or rate-limit state.
-  t.mock.method(prisma, "$transaction", async (callback: unknown) => {
-    if (typeof callback !== "function") throw new TypeError("Expected interactive transaction");
-    return callback({
-      $executeRaw: async () => 1,
-      $queryRaw: async () => [{ count: 1, resetAt: new Date(Date.now() + 300_000) }],
-    });
+test("OAuth token endpoint rejects client_credentials before the rate-limit gate", async (t) => {
+  t.mock.method(prisma, "$transaction", async () => {
+    throw new Error("rate-limit must not be reached for unsupported grants");
   });
-  const response = await POST(disabledGrantRequest());
+  const response = await POST(unsupportedGrantRequest());
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), {
     error: "unsupported_grant_type",
@@ -33,7 +28,11 @@ test("OAuth token endpoint fails closed when the shared rate-limit store is unav
   t.mock.method(prisma, "$transaction", async () => {
     throw new Error("synthetic rate-limit database failure");
   });
-  const response = await POST(disabledGrantRequest());
+  const response = await POST(new NextRequest("http://localhost/api/oauth/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "grant_type=authorization_code",
+  }));
   assert.equal(response.status, 429);
   assert.deepEqual(await response.json(), {
     error: "slow_down",

@@ -2,7 +2,12 @@ import { prisma } from "./prisma";
 import type { NextRequest } from "next/server";
 import { auth } from "./auth";
 import { authenticateAccessToken } from "./oauth";
-import { hasRequiredOAuthScope, normalizeApiPathname, requiredOAuthScopes } from "./oauth/api-policy";
+import {
+    getSessionScopeTarget,
+    hasRequiredOAuthScope,
+    normalizeApiPathname,
+    requiredOAuthScopes,
+} from "./oauth/api-policy";
 import { resourceMatchesPublicOrigin } from "./oauth/discovery.mjs";
 import { requestPublicOrigin } from "./base-path";
 import { validateApiKeyValue as validateTenantApiKey } from "./tenant-api-keys";
@@ -18,6 +23,15 @@ export async function validateApiKeyValue(apiKey: string) {
 function matchesCredentialTenant(request: Request, tenantId: string) {
     const selected = request.headers.get("x-tenant-id");
     return selected === null || selected === tenantId;
+}
+
+function decodeScopedIdentifier(identifier: string): string | null {
+    try {
+        const decoded = decodeURIComponent(identifier);
+        return decoded.length > 0 && decoded.length <= 191 ? decoded : null;
+    } catch {
+        return null;
+    }
 }
 
 /**
@@ -48,10 +62,22 @@ export async function getAuthenticatedUser(request?: NextRequest) {
             if (pathname === "/api/sessions") {
                 if (method !== "GET") return null;
             }
-            const match = pathname.match(/^\/api\/(?:sessions|messages|contacts|groups|webhooks|autoreplies|scheduler|chat|chats|profile|labels|status|system\/monitor)\/([^/]+)/);
-            if (!match && pathname !== "/api/sessions") return null;
-            if (match) {
-                const requestedSession = decodeURIComponent(match[1]);
+            const target = getSessionScopeTarget(pathname);
+            if (!target && pathname !== "/api/sessions") return null;
+            if (target) {
+                const decodedIdentifier = decodeScopedIdentifier(target.identifier);
+                if (!decodedIdentifier) return null;
+
+                let requestedSession = decodedIdentifier;
+                if (target.kind === "processing-job") {
+                    const event = await prisma.inboundEvent.findFirst({
+                        where: { tenantId: principal.credentialTenantId, jobId: decodedIdentifier },
+                        select: { sessionId: true },
+                    });
+                    if (!event) return null;
+                    requestedSession = event.sessionId;
+                }
+
                 const session = await prisma.session.findFirst({
                     where: { tenantId: principal.credentialTenantId, OR: [{ id: requestedSession }, { sessionId: requestedSession }] },
                     select: { id: true },

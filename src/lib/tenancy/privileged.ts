@@ -12,7 +12,7 @@ type AdministrativeOperation = {
   name: string;
   action: TenantAction;
   tenantId?: string;
-  resourceType?: "User" | "SystemConfig" | "SystemMonitor";
+  resourceType?: "User" | "SystemConfig" | "SystemMonitor" | "Notification";
   resourceId?: string;
 };
 
@@ -85,6 +85,10 @@ export async function withPrivilegedAdministration(
   operation: AdministrativeOperation,
   perform: (tx: Prisma.TransactionClient, actorUserId: string) => Promise<AdministrativeResult>,
 ) {
+  const isMutation = request.method !== "GET";
+  if (isMutation !== (operation.action !== "READ")) {
+    return response({ error: "method_not_allowed" }, 405, { Allow: operation.action === "READ" ? "GET" : "POST, PATCH, DELETE" });
+  }
   if (request.headers.has("authorization") || request.headers.has("x-api-key")) {
     return response({ error: "browser_session_required" }, 403);
   }

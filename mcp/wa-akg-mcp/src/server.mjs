@@ -209,7 +209,7 @@ export function isAllowedOperation(method, route, authContext) {
   if (route === "/docs" || route === "/system/monitor" || route === "/system/check-updates") return false;
   if (route === "/scheduler" || /^\/(?:groups\/\{jid\}|webhooks\/\{id\})(?:\/|$)/.test(route)) return false;
 
-  const readRoots = new Set(["sessions", "messages", "contacts", "groups", "webhooks", "autoreplies", "scheduler", "chat", "chats", "profile", "labels", "status", "notifications", "media", "system"]);
+  const readRoots = new Set(["sessions", "messages", "contacts", "groups", "webhooks", "autoreplies", "scheduler", "chat", "chats", "profile", "labels", "status", "notifications", "media", "system", "processing-jobs", "processing-results"]);
   const writeRoots = new Set(["sessions", "messages", "contacts", "groups", "webhooks", "autoreplies", "scheduler", "chat", "chats", "profile", "labels", "notifications"]);
   const root = route.split("/").filter(Boolean)[0];
   if (verb === "get") {
@@ -234,7 +234,11 @@ export function isAllowedOperation(method, route, authContext) {
   if (Array.isArray(effectiveAuthContext.sessionScope)) {
     if (verb === "get" && route === "/sessions") return scopes?.includes("sessions:read") || scopes?.includes("api:read") || !scopes;
     const sessionRoute = /^\/(?:sessions\/\{(?:id|sessionId)\}|messages\/\{sessionId\}|contacts\/\{sessionId\}|groups\/\{sessionId\}|webhooks\/\{sessionId\}|autoreplies\/\{sessionId\}|scheduler\/\{sessionId\}|chat\/\{sessionId\}|chats\/\{sessionId\}|profile\/\{sessionId\}|labels\/\{sessionId\}|status\/\{sessionId\}|system\/monitor\/\{sessionId\})(?:\/|$)/;
-    if (!sessionRoute.test(route)) return false;
+    const processingResultsRead = verb === "get" && route === "/processing-results/{sessionId}" && scopes?.includes("api:read");
+    // Job status is authorized by the API after resolving jobId to its session;
+    // the opaque jobId cannot be compared to the grant's session identifiers here.
+    const delegatedJobStatus = verb === "get" && route === "/processing-jobs/{jobId}" && scopes?.includes("api:read");
+    if (!sessionRoute.test(route) && !processingResultsRead && !delegatedJobStatus) return false;
   }
   return true;
 }
@@ -246,6 +250,9 @@ export function isAllowedInvocation(method, route, args, authContext) {
   const effectiveAuthContext = authContext ?? localCredentialContext();
   if (effectiveAuthContext?.authMethod === "local-api-key" && verb === "get" && effectiveAuthContext.scopes?.includes("api:read")) return true;
   if (!effectiveAuthContext?.sessionCapabilities) return false;
+  if (verb === "get" && route === "/processing-jobs/{jobId}") {
+    return typeof args?.jobId === "string" && Boolean(args.jobId.trim()) && effectiveAuthContext.scopes?.includes("api:read");
+  }
   if (!sessionId) return verb === "get" && route === "/sessions";
   const capability = effectiveAuthContext.sessionCapabilities[String(sessionId)];
   if (verb === "get") return capability === "READ" || capability === "WRITE";

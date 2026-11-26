@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 
-const { randomBytes } = require("node:crypto");
-const { PrismaClient } = require("@prisma/client");
-
-const prisma = new PrismaClient();
+let prisma;
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 function encodeBase32(bytes) {
@@ -24,6 +21,9 @@ function encodeBase32(bytes) {
 }
 
 async function main() {
+  const { randomBytes } = await import("node:crypto");
+  const { PrismaClient } = await import("@prisma/client");
+  prisma = new PrismaClient();
   const email = (process.argv[2] || "").trim().toLowerCase();
   if (!email) throw new Error("Usage: node scripts/configure-superadmin-otp.js <superadmin-email>");
 
@@ -52,4 +52,4 @@ main()
     console.error(error.message || "Unable to configure superadmin OTP.");
     process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => prisma?.$disconnect());

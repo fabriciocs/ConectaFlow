@@ -12,7 +12,15 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { resolveBrandConfig } from "@/lib/branding";
 import { useBranding } from "@/components/branding-provider";
-import { AdminAuthorizationDialog } from "@/components/dashboard/admin-authorization-dialog";
+import { AdminStepUpFields } from "@/components/admin-step-up-fields";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function SettingsPage() {
     const t = useTranslations("settings");
@@ -29,6 +37,8 @@ export default function SettingsPage() {
     });
     const [systemLoading, setSystemLoading] = useState(false);
     const [authorizationOpen, setAuthorizationOpen] = useState(false);
+    const [adminReason, setAdminReason] = useState("");
+    const [adminTotp, setAdminTotp] = useState("");
     const [timezones, setTimezones] = useState<string[]>(["UTC", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]);
 
     useEffect(() => {
@@ -63,15 +73,15 @@ export default function SettingsPage() {
             .catch(() => { });
     }, []);
 
-    const handleSaveSystem = async (reason: string, totp: string) => {
+    const handleSaveSystem = async () => {
         setSystemLoading(true);
         try {
             const res = await fetch(apiUrl('/api/settings/system'), {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "x-wa-akg-admin-reason": reason,
-                    "x-wa-akg-admin-totp": totp,
+                    "x-wa-akg-admin-reason": adminReason.trim(),
+                    "x-wa-akg-admin-totp": adminTotp,
                 },
                 body: JSON.stringify(systemConfig)
             });
@@ -94,6 +104,7 @@ export default function SettingsPage() {
             toast.error(t("saveFailed"));
         } finally {
             setSystemLoading(false);
+            setAdminReason("");
             setAdminTotp("");
         }
     };
@@ -208,13 +219,49 @@ export default function SettingsPage() {
                 </CardContent>
             </Card>
 
-            <AdminAuthorizationDialog
+            <Dialog
                 open={authorizationOpen}
-                onOpenChange={setAuthorizationOpen}
-                onAuthorize={handleSaveSystem}
-                loading={systemLoading}
-                actionLabel="salvar as configurações do sistema"
-            />
+                onOpenChange={(open) => {
+                    if (systemLoading) return;
+                    setAuthorizationOpen(open);
+                    if (!open) {
+                        setAdminReason("");
+                        setAdminTotp("");
+                    }
+                }}
+            >
+                <DialogContent>
+                    <form
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            void handleSaveSystem();
+                        }}
+                        className="space-y-4"
+                    >
+                        <DialogHeader>
+                            <DialogTitle>Confirmação do superadmin</DialogTitle>
+                            <DialogDescription>
+                                Informe o motivo e o código autenticador para salvar as configurações do sistema.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <AdminStepUpFields
+                            idPrefix="settings-admin"
+                            reason={adminReason}
+                            setReason={setAdminReason}
+                            totp={adminTotp}
+                            setTotp={setAdminTotp}
+                        />
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setAuthorizationOpen(false)} disabled={systemLoading}>
+                                Cancelar
+                            </Button>
+                            <Button type="submit" disabled={systemLoading || adminReason.trim().length < 5 || adminTotp.length !== 6}>
+                                {systemLoading ? "Validando…" : "Confirmar e continuar"}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
 
             {/* System Updates */}
             <Card>

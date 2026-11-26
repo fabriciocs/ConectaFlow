@@ -61,6 +61,71 @@
           }
         }
       },
+      "ProcessingResult": {
+        "type": "object",
+        "description": "Authorized, persisted processing result. Private payload and storage paths are intentionally excluded.",
+        "properties": {
+          "resultId": { "type": "string" },
+          "eventId": { "type": "string" },
+          "jobId": { "type": "string" },
+          "correlationId": { "type": "string" },
+          "sessionPublicId": { "type": "string" },
+          "modality": { "type": "string" },
+          "processorVersion": { "type": "string" },
+          "status": { "type": "string", "enum": ["COMPLETED", "PARTIAL", "FAILED", "BLOCKED"] },
+          "language": { "type": "string", "nullable": true },
+          "text": { "type": "string", "nullable": true },
+          "evidence": { "type": "object", "additionalProperties": true },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1, "nullable": true },
+          "sourceReferences": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "artifacts": { "type": "object", "additionalProperties": true },
+          "accessScope": { "type": "object", "additionalProperties": true },
+          "failureReason": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ProcessingJobResult": {
+        "type": "object",
+        "description": "Result attached to a processing job status response.",
+        "properties": {
+          "resultId": { "type": "string" },
+          "eventId": { "type": "string" },
+          "jobId": { "type": "string" },
+          "correlationId": { "type": "string" },
+          "contractVersion": { "type": "string" },
+          "status": { "type": "string", "enum": ["COMPLETED", "PARTIAL", "FAILED", "BLOCKED"] },
+          "processorVersion": { "type": "string" },
+          "modality": { "type": "string" },
+          "language": { "type": "string", "nullable": true },
+          "text": { "type": "string", "nullable": true },
+          "evidence": { "type": "object", "additionalProperties": true },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1, "nullable": true },
+          "sourceReferences": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "artifacts": { "type": "object", "additionalProperties": true },
+          "failureReason": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ProcessingJob": {
+        "type": "object",
+        "description": "Authorized processing job status without raw payload, tokens, hashes, or private media paths.",
+        "properties": {
+          "eventId": { "type": "string" },
+          "jobId": { "type": "string", "nullable": true },
+          "status": { "type": "string" },
+          "attempts": { "type": "integer", "minimum": 0 },
+          "receivedAt": { "type": "string", "format": "date-time" },
+          "processedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "failureReason": { "type": "string", "nullable": true },
+          "modality": { "type": "string", "nullable": true },
+          "contractVersion": { "type": "string", "nullable": true },
+          "originalMessageId": { "type": "string", "nullable": true },
+          "hasMediaReference": { "type": "boolean" },
+          "result": { "$ref": "#/components/schemas/ProcessingJobResult", "nullable": true }
+        }
+      },
       "Session": {
         "type": "object",
         "properties": {
@@ -552,6 +617,140 @@
     }
   ],
   "paths": {
+    "/processing-jobs/{jobId}": {
+      "get": {
+        "tags": ["Processing"],
+        "summary": "Get authorized processing job status",
+        "description": "Read the status of one processing job after session authorization. The response excludes raw payload data, tokens, hashes, and private media paths.",
+        "operationId": "getProcessingJobStatus",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 191 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized processing job status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "data"],
+                  "properties": {
+                    "status": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "object",
+                      "required": ["sessionId", "job"],
+                      "properties": {
+                        "sessionId": { "type": "string" },
+                        "job": { "$ref": "#/components/schemas/ProcessingJob" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/processing-results/{sessionId}": {
+      "get": {
+        "tags": ["Processing"],
+        "summary": "Search authorized processing results",
+        "description": "Search persisted processing results within an authorized session. At least one of q or eventId is required; response data excludes private payloads and storage paths.",
+        "operationId": "searchProcessingResults",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1 }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Text or identifier search term. Required when eventId is omitted."
+          },
+          {
+            "name": "eventId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Exact event identity. Required when q is omitted."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["COMPLETED", "PARTIAL", "FAILED", "BLOCKED"] }
+          },
+          {
+            "name": "modality",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized processing results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "data", "pagination"],
+                  "properties": {
+                    "status": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/ProcessingResult" }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": ["total", "page", "limit", "pages"],
+                      "properties": {
+                        "total": { "type": "integer", "minimum": 0 },
+                        "page": { "type": "integer", "minimum": 1 },
+                        "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+                        "pages": { "type": "integer", "minimum": 0 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
     "/media/{filename}": {
       "get": {
         "tags": [

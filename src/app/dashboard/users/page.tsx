@@ -11,7 +11,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Trash2, Plus, Edit, User, ShieldAlert, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { AdminAuthorizationDialog } from "@/components/dashboard/admin-authorization-dialog";
+import { AdminStepUpFields } from "@/components/admin-step-up-fields";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -43,6 +51,8 @@ export default function UsersPage() {
     const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
     const [authorizationOpen, setAuthorizationOpen] = useState(true);
     const [mutationLoading, setMutationLoading] = useState(false);
+    const [adminReason, setAdminReason] = useState("");
+    const [adminTotp, setAdminTotp] = useState("");
     const [pendingMutation, setPendingMutation] = useState<{
         url: string;
         method: "GET" | "POST" | "PATCH" | "DELETE";
@@ -54,6 +64,8 @@ export default function UsersPage() {
         if (!open) {
             setPendingMutation(null);
             setLoading(false);
+            setAdminReason("");
+            setAdminTotp("");
         }
     };
 
@@ -88,7 +100,7 @@ export default function UsersPage() {
         setAuthorizationOpen(true);
     };
 
-    const authorizeMutation = async (reason: string, totp: string) => {
+    const authorizeMutation = async () => {
         if (!pendingMutation) return;
         setMutationLoading(true);
         try {
@@ -96,8 +108,8 @@ export default function UsersPage() {
                 method: pendingMutation.method,
                 headers: {
                     ...(pendingMutation.body ? { "Content-Type": "application/json" } : {}),
-                    "x-wa-akg-admin-reason": reason,
-                    "x-wa-akg-admin-totp": totp,
+                    "x-wa-akg-admin-reason": adminReason.trim(),
+                    "x-wa-akg-admin-totp": adminTotp,
                 },
                 ...(pendingMutation.body ? { body: pendingMutation.body } : {}),
             });
@@ -147,6 +159,8 @@ export default function UsersPage() {
             toast.error("Operation failed");
         } finally {
             setMutationLoading(false);
+            setAdminReason("");
+            setAdminTotp("");
             if (pendingMutation.method === "GET") setLoading(false);
         }
     };
@@ -310,17 +324,43 @@ export default function UsersPage() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-            <AdminAuthorizationDialog
-                open={authorizationOpen}
-                onOpenChange={handleAuthorizationOpenChange}
-                onAuthorize={authorizeMutation}
-                loading={mutationLoading}
-                actionLabel={pendingMutation?.method === "GET"
-                    ? "acessar a lista de usuários"
-                    : pendingMutation?.method === "DELETE"
-                    ? "excluir este usuário"
-                    : pendingMutation?.method === "PATCH" ? "salvar as alterações deste usuário" : "criar este usuário"}
-            />
+            <Dialog open={authorizationOpen} onOpenChange={mutationLoading ? undefined : handleAuthorizationOpenChange}>
+                <DialogContent>
+                    <form
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            void authorizeMutation();
+                        }}
+                        className="space-y-4"
+                    >
+                        <DialogHeader>
+                            <DialogTitle>Confirmação do superadmin</DialogTitle>
+                            <DialogDescription>
+                                Informe o motivo e o código autenticador para {pendingMutation?.method === "GET"
+                                    ? "acessar a lista de usuários"
+                                    : pendingMutation?.method === "DELETE"
+                                    ? "excluir este usuário"
+                                    : pendingMutation?.method === "PATCH" ? "salvar as alterações deste usuário" : "criar este usuário"}.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <AdminStepUpFields
+                            idPrefix="users-admin"
+                            reason={adminReason}
+                            setReason={setAdminReason}
+                            totp={adminTotp}
+                            setTotp={setAdminTotp}
+                        />
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => handleAuthorizationOpenChange(false)} disabled={mutationLoading}>
+                                Cancelar
+                            </Button>
+                            <Button type="submit" disabled={mutationLoading || adminReason.trim().length < 5 || adminTotp.length !== 6}>
+                                {mutationLoading ? "Validando…" : "Confirmar e continuar"}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

@@ -14,6 +14,8 @@ const tokenFixtures = new Map([
   ["harness-token-user-a-read", {
     sub: "harness-user-a",
     clientId: "harness-client-a",
+    tenantId: "harness-tenant-a",
+    grantId: "harness-grant-a",
     scopes: ["mcp:read", "api:read", "sessions:read"],
     sessionScope: ["synthetic-session-a"],
     sessionCapabilities: { "synthetic-session-a": "READ" },
@@ -21,6 +23,8 @@ const tokenFixtures = new Map([
   ["harness-token-user-b-read", {
     sub: "harness-user-b",
     clientId: "harness-client-b",
+    tenantId: "harness-tenant-b",
+    grantId: "harness-grant-b",
     scopes: ["mcp:read", "api:read", "sessions:read"],
     sessionScope: ["synthetic-session-b"],
     sessionCapabilities: { "synthetic-session-b": "READ" },
@@ -28,6 +32,8 @@ const tokenFixtures = new Map([
   ["harness-token-user-a-wrong-audience", {
     sub: "harness-user-a",
     clientId: "harness-client-a",
+    tenantId: "harness-tenant-a",
+    grantId: "harness-grant-a",
     scopes: ["mcp:read", "api:read", "sessions:read"],
     sessionScope: ["synthetic-session-a"],
     sessionCapabilities: { "synthetic-session-a": "READ" },
@@ -62,6 +68,8 @@ function syntheticApiServer() {
         sub: fixture.sub,
         wa_akg: {
           client_id: fixture.clientId,
+          tenant_id: fixture.tenantId,
+          grant_id: fixture.grantId,
           scope: fixture.scopes,
           session_scope: fixture.sessionScope,
           session_capabilities: fixture.sessionCapabilities,
