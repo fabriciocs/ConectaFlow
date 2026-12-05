@@ -233,12 +233,11 @@ export function isAllowedOperation(method, route, authContext) {
   // parameter identifies that session. The API repeats this check per call.
   if (Array.isArray(effectiveAuthContext.sessionScope)) {
     if (verb === "get" && route === "/sessions") return scopes?.includes("sessions:read") || scopes?.includes("api:read") || !scopes;
-    const sessionRoute = /^\/(?:sessions\/\{(?:id|sessionId)\}|messages\/\{sessionId\}|contacts\/\{sessionId\}|groups\/\{sessionId\}|webhooks\/\{sessionId\}|autoreplies\/\{sessionId\}|scheduler\/\{sessionId\}|chat\/\{sessionId\}|chats\/\{sessionId\}|profile\/\{sessionId\}|labels\/\{sessionId\}|status\/\{sessionId\}|system\/monitor\/\{sessionId\})(?:\/|$)/;
-    const processingResultsRead = verb === "get" && route === "/processing-results/{sessionId}" && scopes?.includes("api:read");
+    const sessionRoute = /^\/(?:sessions\/\{(?:id|sessionId)\}|messages\/\{sessionId\}|contacts\/\{sessionId\}|groups\/\{sessionId\}|webhooks\/\{sessionId\}|autoreplies\/\{sessionId\}|scheduler\/\{sessionId\}|chat\/\{sessionId\}|chats\/\{sessionId\}|profile\/\{sessionId\}|labels\/\{sessionId\}|status\/\{sessionId\}|system\/monitor\/\{sessionId\}|processing-results\/\{sessionId\})(?:\/|$)/;
     // Job status is authorized by the API after resolving jobId to its session;
     // the opaque jobId cannot be compared to the grant's session identifiers here.
     const delegatedJobStatus = verb === "get" && route === "/processing-jobs/{jobId}" && scopes?.includes("api:read");
-    if (!sessionRoute.test(route) && !processingResultsRead && !delegatedJobStatus) return false;
+    if (!sessionRoute.test(route) && !delegatedJobStatus) return false;
   }
   return true;
 }
