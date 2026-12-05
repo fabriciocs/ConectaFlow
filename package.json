@@ -60,7 +60,7 @@
     "next-intl": "^4.14.9",
     "nextjs-toploader": "^3.9.17",
     "node-cron": "^4.2.1",
-    "nodemailer": "^7.0.7",
+    "nodemailer": "^7.0.10",
     "pino": "^10.1.0",
     "qrcode": "^1.5.4",
     "qrcode.react": "^4.2.0",
