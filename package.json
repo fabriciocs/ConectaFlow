@@ -125,6 +125,6 @@
     "unrs-resolver@1.11.1": true,
     "core-js-pure@3.51.0": true,
     "esbuild@0.28.2": true,
-    "tree-sitter@0.21.1": true
+    "tree-sitter@0.22.4": true
   }
 }
